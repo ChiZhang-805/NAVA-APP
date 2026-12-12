@@ -1,13 +1,21 @@
 // Actual PostgreSQL SQL execution in local PGlite; no production connection.
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 
-const runtime=process.env.NAVA_PGLITE||'Q:/NAVA-Workspace/NAVA-App/Tools/reward-db-check/node_modules/@electric-sql/pglite/dist/index.js';
+const repoRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const workspaceRoot=path.resolve(repoRoot,'..');
+const runtime=[
+  process.env.NAVA_PGLITE,
+  path.join(repoRoot,'node_modules/@electric-sql/pglite/dist/index.js'),
+  path.join(workspaceRoot,'Tools/reward-db-check/node_modules/@electric-sql/pglite/dist/index.js'),
+].find(candidate=>candidate&&existsSync(candidate));
+if(!runtime)throw new Error('Local PGlite runtime not found.');
 const {PGlite}=await import(pathToFileURL(runtime).href);
 const db=new PGlite();
 const migration='202612080001_record_observations.sql';
-const read=name=>readFileSync(`backend/supabase/migrations/${name}`,'utf8');
+const read=name=>readFileSync(path.join(repoRoot,'backend/supabase/migrations',name),'utf8');
 const checks=[];
 const a='10000000-0000-4000-8000-000000000001',b='10000000-0000-4000-8000-000000000002';
 let serial=10;
@@ -245,20 +253,21 @@ try{
   check('account deletion still clears device history',await scalar('select count(*)::int from health_metric_snapshot_revisions where user_id=$1',[a]),0);
   check('account deletion still clears research assessment',await scalar('select count(*)::int from research_assessments where user_id=$1',[a]),0);
 
-  const smokeResults=await db.exec(readFileSync('tools/verify-record-observations-live.sql','utf8'));
+  const smokeSql=readFileSync(path.join(repoRoot,'tools/verify-record-observations-live.sql'),'utf8');
+  const smokeResults=await db.exec(smokeSql);
   const smoke=smokeResults.flatMap(result=>result.rows).find(row=>Object.hasOwn(row,'fixture_removed'));
   check('rollback smoke completes actual SQL/RLS in local fixture',smoke.passed,true);
   check('rollback smoke destroys its synthetic auth fixture before reporting',smoke.fixture_removed,true);
   check('rollback smoke invokes existing growth wrapper',smoke.growth_wrapper,'actual wrapper executed');
   check('outer rollback removes the temporary receipt',await scalar("select to_regclass('pg_temp.nava_record_smoke_receipt')"),null);
-  const failingSmoke=readFileSync('tools/verify-record-observations-live.sql','utf8').replace("stage:='journal edit, response-loss retry and immutable earlier snapshot';","raise exception 'Forced failure after synthetic writes';");
+  const failingSmoke=smokeSql.replace("stage:='journal edit, response-loss retry and immutable earlier snapshot';","raise exception 'Forced failure after synthetic writes';");
   const failedSmokeResults=await db.exec(failingSmoke);
   const failedSmoke=failedSmokeResults.flatMap(result=>result.rows).find(row=>Object.hasOwn(row,'fixture_removed'));
   check('rollback smoke reports a controlled test failure',failedSmoke.passed,false);
   check('rollback smoke cleans synthetic fixture on failure too',failedSmoke.fixture_removed,true);
   check('rollback smoke returns role to original connection owner',await scalar('select current_user=session_user'),true);
 
-  const output=process.env.NAVA_RECORD_DB_EVIDENCE||'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/record-observations';
+  const output=process.env.NAVA_RECORD_DB_EVIDENCE||path.join(workspaceRoot,'Build/TestRuns/record-observations');
   mkdirSync(output,{recursive:true});
   const result={passed:true,migration,checks:checks.length,assertions:checks,runtime:'Local PGlite PostgreSQL',scope:'Actual SQL and RLS; queued competing edits on one connection, not independent PostgreSQL sessions or production validation.',deployed:false};
   writeFileSync(`${output}/database.json`,JSON.stringify(result,null,2));

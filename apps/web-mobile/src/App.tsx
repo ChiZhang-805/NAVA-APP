@@ -243,7 +243,6 @@ function MobileShell({
   const [edgeBackActive, setEdgeBackActive] = useState(false);
   const [edgeBackCommitting, setEdgeBackCommitting] = useState(false);
   const rewardClaimTailRef = useRef<Promise<GrowthSummary | null>>(Promise.resolve(null));
-  const checkinUserRef = useRef<string | null>(null);
   const initialHomeGuidanceShownRef = useRef(false);
   const preferencesHydratedUserRef = useRef<string | null>(null);
   const bootstrapLocaleRef = useRef(locale);
@@ -285,8 +284,12 @@ function MobileShell({
     const next = rewardClaimTailRef.current
       .catch(() => null)
       .then(async () => {
-        const tasks = await resolveGrowthTasks(user.id);
-        const summary = await reconcileGrowthRewards(tasks);
+        if (isDemoMode()) {
+          const tasks = await resolveGrowthTasks(user.id);
+          return reconcileGrowthRewards(tasks);
+        }
+        const summary = await reconcileGrowthRewards([]);
+        await resolveGrowthTasks(user.id, summary.todayModules, summary.rewardDay);
         return summary;
       })
       .catch((rewardError) => {
@@ -346,12 +349,6 @@ function MobileShell({
   useEffect(() => {
     if (activeTab === "ai") setAiHasMounted(true);
   }, [activeTab]);
-
-  useEffect(() => {
-    if (!user || checkinUserRef.current === `${user.id}:${deviceDate}`) return;
-    checkinUserRef.current = `${user.id}:${deviceDate}`;
-    void completeGrowthActivity("checkin");
-  }, [completeGrowthActivity, user, deviceDate]);
 
   const commitRoute = useCallback((next: ShellRoute, history: RecordNavigation["history"], guidePreviewId: number | null = null) => {
     visibleRouteRef.current = next;
@@ -1141,22 +1138,6 @@ function MobileShell({
                 key={deviceDate}
                 user={user}
                 onOpenTarget={(target) => {
-                  if (target === "profile") {
-                    navigate("profile");
-                    return;
-                  }
-                  if (target === "today") {
-                    navigate("today");
-                    return;
-                  }
-                  if (target === "ai") {
-                    navigate("ai");
-                    return;
-                  }
-                  if (target === "share") {
-                    navigate("record", "diet", "history");
-                    return;
-                  }
                   navigate("record", target === "nutrition" ? "diet" : target);
                 }}
               />

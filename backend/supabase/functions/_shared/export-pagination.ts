@@ -5,6 +5,7 @@ export function exportOrderColumn(table: string) {
     ai_rate_limit_windows:'window_start', active_user_sessions:'session_type',
     reward_cart_items:'product_id', watch_action_receipts:'action_id',
     user_app_preferences:'user_id', growth_progress_views:'user_id',
+    user_reward_profiles:'user_id',
     user_reward_card_preferences:'user_id', user_mascot_wardrobe_preferences:'user_id',
   };
   return columns[table] ?? 'id';

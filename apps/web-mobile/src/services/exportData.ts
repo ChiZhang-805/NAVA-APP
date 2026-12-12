@@ -93,6 +93,7 @@ export async function exportUserData(userId: string) {
     "growth_reward_ledger",
     "growth_badges",
     "growth_progress_views",
+    "user_reward_profiles",
     "reward_cart_items",
     "reward_orders",
     "reward_order_items",

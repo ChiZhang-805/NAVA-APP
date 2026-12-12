@@ -5,6 +5,8 @@ import { useLocale } from "../../i18n";
 import PageSkeleton from "../../components/PageSkeleton";
 import { growthCounterValue, growthNewTaskIds, shouldAnimateGrowthVisit } from "../../services/growthProgressPresentation";
 import { todayISO } from "../../services/date";
+import { isDemoMode } from "../../services/demo";
+import { DAILY_MAX_REWARD_POINTS, DAILY_MODULE_REWARD_POINTS } from "../../services/growthRewardContract";
 import { acknowledgeGrowthProgress, growthXp, loadGrowthTasks, loadLastViewedGrowthPoints, loadLastViewedGrowthTaskKeys, readGrowthProgress, reconcileGrowthRewards, resolveGrowthTasks, subscribeProductivity, type GrowthTask } from "../../services/productivity";
 
 export default function GrowthTasksScreen({
@@ -20,12 +22,13 @@ export default function GrowthTasksScreen({
   const [tasks, setTasks] = useState<GrowthTask[]>(initialTasksRef.current);
   const [loading, setLoading] = useState(true);
   const [displayedXp, setDisplayedXp] = useState(() => loadLastViewedGrowthPoints(user.id) ?? growthXp(initialTasksRef.current ?? []));
+  const [availablePoints, setAvailablePoints] = useState<number | null>(null);
   const [newTaskIds, setNewTaskIds] = useState<Set<string>>(() => {
     const seenKeys = loadLastViewedGrowthTaskKeys(user.id);
     if (!seenKeys) return new Set();
     const seen = new Set(seenKeys);
     return new Set((initialTasksRef.current ?? []).filter((task) => {
-      const key = task.category === "daily" ? `${todayISO()}:${task.id}` : task.id;
+      const key = `${todayISO()}:${task.id}`;
       return task.completed && !seen.has(key);
     }).map((task) => task.id));
   });
@@ -53,13 +56,23 @@ export default function GrowthTasksScreen({
     setToastDelta(null);
     setRevealedTaskIds(new Set());
 
-    void resolveGrowthTasks(user.id)
-      .then(async (next) => {
+    const loadGrowth = isDemoMode()
+      ? resolveGrowthTasks(user.id).then(async (next) => {
         const rewards = await reconcileGrowthRewards(next);
+        return { next, rewards };
+      })
+      : reconcileGrowthRewards([]).then(async (rewards) => {
+        const next = await resolveGrowthTasks(user.id, rewards.todayModules, rewards.rewardDay);
+        return { next, rewards };
+      });
+
+    void loadGrowth
+      .then(async ({ next, rewards }) => {
         const visit = await readGrowthProgress(user.id, next, rewards.totalPoints);
         if (!active) return;
 
         setTasks(next);
+        setAvailablePoints(rewards.availablePoints);
         setBadges(rewards.badges);
         const shouldAnimate = shouldAnimateGrowthVisit(visit);
         const completedIds = new Set(next.filter((task) => task.completed).map((task) => task.id));
@@ -133,6 +146,8 @@ export default function GrowthTasksScreen({
   const xpToNextLevel = 100 - progress;
   const firstVisibleLevel = Math.max(1, level - 1);
   const visibleLevels = [firstVisibleLevel, firstVisibleLevel + 1, firstVisibleLevel + 2];
+  const completedCount = tasks.filter((task) => task.completed).length;
+  const todayEarnedPoints = completedCount * DAILY_MODULE_REWARD_POINTS;
 
   if (loading) return <PageSkeleton variant="growth" />;
 
@@ -151,15 +166,18 @@ export default function GrowthTasksScreen({
           <div className="growth-progress-track" aria-label={`${progress}%`}><span style={{ width: `${progress}%` }} /></div>
           <div className="growth-progress-meta">
             <small>{locale === "zh" ? `还差 ${xpToNextLevel} XP 到 Lv.${level + 1}` : `${xpToNextLevel} XP to Lv.${level + 1}`}</small>
+            {availablePoints !== null && (
+              <small data-growth-available-points>{locale === "zh" ? `商城可用 ${availablePoints} 积分` : `Shop balance: ${availablePoints} pts`}</small>
+            )}
             {badges.length > 0 && <small>{locale === "zh" ? `${badges.length} 枚勋章` : `${badges.length} badge${badges.length === 1 ? "" : "s"}`}</small>}
           </div>
         </div>
       </section>
       <section id="growth-level-details" className="growth-level-details" aria-labelledby="growth-level-heading" hidden={!levelsOpen}>
-        <h3 id="growth-level-heading">{locale === "zh" ? "成长等级" : "Growth levels"}</h3>
+        <h3 id="growth-level-heading">{locale === "zh" ? "成长等级与积分规则" : "Growth levels & reward rules"}</h3>
         <p>{locale === "zh"
-          ? `再攒 ${xpToNextLevel} XP 就能升到 Lv.${level + 1}。成长从 Lv.1 开始，每积累 100 XP 升一级。积分可在商城兑换，首页的节律分数反映你的近期状态。`
-          : `Earn ${xpToNextLevel} more XP to reach Lv.${level + 1}. You start at Lv.1 and gain a level with every 100 XP. Spend points in the shop and check your home rhythm score for a view of your recent wellbeing.`}</p>
+          ? `再攒 ${xpToNextLevel} XP 就能升到 Lv.${level + 1}。情绪、睡眠、运动、饮食、专注、面部每日首次确认保存各 +10 分，每日最高 ${DAILY_MAX_REWARD_POINTS} 分；累计成长只增不减用于升级（每 100 XP 升一级），商城可用积分为累计获得减去已确认兑换。`
+          : `Earn ${xpToNextLevel} more XP to reach Lv.${level + 1}. Your first confirmed record each day in mood, sleep, exercise, nutrition, focus, and face earns +10 XP each (up to ${DAILY_MAX_REWARD_POINTS} XP/day). Total growth drives levels (every 100 XP), while your shop balance reflects total earned minus confirmed redemptions.`}</p>
         <ol>{visibleLevels.map(item => <li key={item}><strong>Lv.{item}</strong><span>{(item - 1) * 100} XP</span></li>)}</ol>
       </section>
 
@@ -170,9 +188,11 @@ export default function GrowthTasksScreen({
       {loadError && <section className="growth-load-error" role="alert"><span>{loadError}</span><button type="button" onClick={() => setRetryVersion((value) => value + 1)}>{locale === "zh" ? "重新加载" : "Retry"}</button></section>}
 
       {!loadError && <div className="growth-task-list" aria-busy={loading}>
-        {(["profile", "daily"] as const).map((category) => <section className="growth-task-group" key={category}>
-          <header>{category === "profile" ? (locale === "zh" ? "画像完善" : "Profile") : (locale === "zh" ? "今日节律" : "Today")}</header>
-          {tasks.filter((task) => task.category === category && !(category === "profile" && task.completed)).map((task) => {
+        <section className="growth-task-group">
+          <header>{locale === "zh"
+            ? `今日记录奖励 · 已领 ${todayEarnedPoints}/${DAILY_MAX_REWARD_POINTS} 分（${completedCount}/${tasks.length}）`
+            : `Today's record rewards · ${todayEarnedPoints}/${DAILY_MAX_REWARD_POINTS} pts (${completedCount}/${tasks.length})`}</header>
+          {tasks.map((task) => {
             const isIncoming = newTaskIds.has(task.id);
             const completedVisible = task.completed && (!isIncoming || revealedTaskIds.has(task.id));
             const justRevealed = isIncoming && revealedTaskIds.has(task.id);
@@ -192,12 +212,12 @@ export default function GrowthTasksScreen({
                   <small>{locale === "zh" ? task.detailZh : task.detailEn}</small>
                 </span>
                 <span className="growth-task-meta">{completedVisible
-                  ? <b>{locale === "zh" ? "完成啦" : "Completed"}</b>
+                  ? <b>{locale === "zh" ? "已领取" : "Claimed"}</b>
                   : <><b>+{task.xp}</b><ChevronRight size={15} aria-hidden="true" /></>}</span>
               </button>
             );
           })}
-        </section>)}
+        </section>
       </div>}
 
       {toastDelta !== null && (

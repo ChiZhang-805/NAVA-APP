@@ -2,9 +2,11 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = process.cwd();
-const outputDir = process.env.NAVA_FILE_AUDIT_OUTPUT || "Q:\\NAVA-Workspace\\NAVA-App\\Build\\TestRuns\\workspace-runs\\full-file-audit";
+const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const outputDir = process.env.NAVA_FILE_AUDIT_OUTPUT || path.join(workspaceRoot, "Build", "TestRuns", "workspace-runs", "full-file-audit");
 const textExtensions = new Set([
   ".css", ".csv", ".html", ".js", ".json", ".jsx", ".md", ".mjs", ".plist", ".ps1",
   ".sql", ".svg", ".toml", ".ts", ".tsx", ".txt", ".xml", ".yaml", ".yml",

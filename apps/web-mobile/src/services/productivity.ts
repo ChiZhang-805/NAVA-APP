@@ -22,32 +22,31 @@ export type GrowthTask = {
   detailEn: string;
   xp: number;
   completed: boolean;
-  category: "profile" | "daily";
-  target: "profile" | "sleep" | "exercise" | "mood" | "nutrition" | "focus" | "face" | "today" | "share" | "ai";
+  category: "daily";
+  target: DailyRewardModule;
 };
 
 export type GrowthActivityKind = "checkin" | "share" | "ai";
 
 import type { TodaySnapshot } from "../types";
-import { loadProfile, type UserProfile } from "./profile";
 import { getTodaySnapshot } from "./records";
 import { todayISO } from "./date";
 import { isCompleteFaceRecord, isCompleteNutritionRecord, isCompleteSleepRecord } from "./healthReportPresentation";
 import { isDemoMode } from "./demo";
 import { supabase } from "./supabaseClient";
 import { growthRewardRpc } from "./growthRewardRpc";
-import { journalGrowthTargets } from "./growthRewardContract";
+import {
+  DAILY_MODULE_REWARD_POINTS,
+  DAILY_REWARD_MODULES,
+  journalGrowthTargets,
+  normalizeDailyRewardModule,
+  type DailyRewardModule,
+} from "./growthRewardContract";
 import { getJournalRecords } from "./journal";
 import type { GrowthProgressVisit } from "./growthProgressPresentation";
 import type { FocusPlan } from "./focusPlanning.ts";
 
 const productivityEvent = "nava-productivity-change";
-
-const growthActivityPoints: Record<GrowthActivityKind, number> = {
-  checkin: 10,
-  share: 15,
-  ai: 15,
-};
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -338,82 +337,32 @@ export async function saveTodoPriorityOrder(userId: string, ids: string[]) {
 
 const defaultGrowthTasks: Omit<GrowthTask, "completed">[] = [
   {
-    id: "profile-foundation",
-    titleZh: "完善基础画像",
-    titleEn: "Complete your profile",
-    detailZh: "补齐昵称、年龄阶段与职业信息",
-    detailEn: "Add your name, age range, and occupation",
-    xp: 30,
-    category: "profile",
-    target: "profile",
-  },
-  {
-    id: "profile-goal",
-    titleZh: "设定节律目标",
-    titleEn: "Set a rhythm goal",
-    detailZh: "告诉 NAVA 当前最希望改善的方向",
-    detailEn: "Tell NAVA what you most want to improve",
-    xp: 30,
-    category: "profile",
-    target: "profile",
-  },
-  {
-    id: "daily-checkin",
-    titleZh: "完成今日打卡",
-    titleEn: "Daily check-in",
-    detailZh: "今日登录 NAVA 即可自动完成",
-    detailEn: "Open NAVA today to complete this automatically",
-    xp: growthActivityPoints.checkin,
-    category: "daily",
-    target: "today",
-  },
-  {
-    id: "share-card",
-    titleZh: "分享一次报告卡片",
-    titleEn: "Share a report card",
-    detailZh: "生成并分享任意一张状态报告卡片",
-    detailEn: "Create and share any status report card",
-    xp: growthActivityPoints.share,
-    category: "daily",
-    target: "share",
-  },
-  {
-    id: "ai-conversation",
-    titleZh: "完成一次 AI 对话",
-    titleEn: "Complete an AI chat",
-    detailZh: "向 NAVA 发送消息并收到一次回复",
-    detailEn: "Send NAVA a message and receive a reply",
-    xp: growthActivityPoints.ai,
-    category: "daily",
-    target: "ai",
-  },
-  {
     id: "sleep-window",
-    titleZh: "记录昨夜睡眠",
-    titleEn: "Log last night's sleep",
-    detailZh: "补齐入睡、醒来与睡眠时长",
-    detailEn: "Add bedtime, wake time, and duration",
-    xp: 25,
+    titleZh: "记录今日睡眠",
+    titleEn: "Log today's sleep",
+    detailZh: "今日首次确认保存睡眠记录，+10 分",
+    detailEn: "Save your first sleep record today for +10 XP",
+    xp: DAILY_MODULE_REWARD_POINTS,
     category: "daily",
     target: "sleep",
   },
   {
     id: "move-break",
-    titleZh: "完成轻量活动",
-    titleEn: "Light movement",
-    detailZh: "今天完成一次 20 分钟低强度活动",
-    detailEn: "Complete one 20-minute low-intensity activity today",
-    xp: 25,
+    titleZh: "记录今日运动",
+    titleEn: "Log today's exercise",
+    detailZh: "今日首次确认保存有效运动记录，+10 分",
+    detailEn: "Save your first valid exercise record today for +10 XP",
+    xp: DAILY_MODULE_REWARD_POINTS,
     category: "daily",
     target: "exercise",
   },
   {
     id: "mood-checkin",
-    titleZh: "记录情绪线索",
-    titleEn: "Log a mood clue",
-    detailZh: "记录情绪强度、主要原因和身体感受",
-    detailEn: "Log mood intensity, cause, and body response",
-    xp: 20,
+    titleZh: "记录今日情绪",
+    titleEn: "Log today's mood",
+    detailZh: "今日首次确认保存情绪记录，+10 分",
+    detailEn: "Save your first mood record today for +10 XP",
+    xp: DAILY_MODULE_REWARD_POINTS,
     category: "daily",
     target: "mood",
   },
@@ -421,29 +370,29 @@ const defaultGrowthTasks: Omit<GrowthTask, "completed">[] = [
     id: "nutrition-log",
     titleZh: "记录今日饮食",
     titleEn: "Log today's meals",
-    detailZh: "记录至少一餐及主要食物内容",
-    detailEn: "Log at least one meal and its main foods",
-    xp: 20,
+    detailZh: "今日首次确认保存饮食记录，三餐共享 +10 分",
+    detailEn: "Save your first meal today (+10 XP shared across meals)",
+    xp: DAILY_MODULE_REWARD_POINTS,
     category: "daily",
     target: "nutrition",
   },
   {
     id: "focus-block",
-    titleZh: "完成专注时段",
-    titleEn: "Focus block",
-    detailZh: "累计完成至少 25 分钟专注",
-    detailEn: "Complete at least 25 focused minutes",
-    xp: 20,
+    titleZh: "记录今日专注",
+    titleEn: "Log today's focus",
+    detailZh: "今日首次确认保存有效专注记录，+10 分",
+    detailEn: "Save your first valid focus record today for +10 XP",
+    xp: DAILY_MODULE_REWARD_POINTS,
     category: "daily",
     target: "focus",
   },
   {
     id: "face-check",
-    titleZh: "完成面部记录",
-    titleEn: "Face check",
-    detailZh: "在授权后保存一次今日面部状态",
-    detailEn: "Save today's face check after consent",
-    xp: 15,
+    titleZh: "记录今日面部",
+    titleEn: "Log today's face check",
+    detailZh: "今日首次确认保存面部记录，+10 分",
+    detailEn: "Save your first face record today for +10 XP",
+    xp: DAILY_MODULE_REWARD_POINTS,
     category: "daily",
     target: "face",
   },
@@ -451,121 +400,98 @@ const defaultGrowthTasks: Omit<GrowthTask, "completed">[] = [
 
 type GrowthCache = { date: string; tasks: GrowthTask[] };
 
-function growthActivityStorageKey(userId: string) {
-  return `nava-growth-activities:${userId}:${todayISO()}:v1`;
+const growthTaskCacheKey = (userId: string) => `nava-growth-state:${userId}:v2`;
+const demoRewardLedgerKey = "nava-demo-growth-reward-ledger:v2";
+
+export function tasksFromRewardModules(claimedModules: Iterable<string>): GrowthTask[] {
+  const claimed = new Set<DailyRewardModule>();
+  for (const raw of claimedModules) {
+    const normalized = normalizeDailyRewardModule(raw);
+    if (normalized) claimed.add(normalized);
+  }
+  return defaultGrowthTasks.map((task) => ({
+    ...task,
+    completed: claimed.has(task.target),
+  }));
 }
 
-function loadLocalGrowthActivities(userId: string) {
-  return new Set(readJson<GrowthActivityKind[]>(growthActivityStorageKey(userId), []));
+export function loadGrowthTasks(userId: string): GrowthTask[] {
+  const cache = readJson<GrowthCache | null>(growthTaskCacheKey(userId), null);
+  if (cache?.date === todayISO() && Array.isArray(cache.tasks) && cache.tasks.length === defaultGrowthTasks.length) {
+    return cache.tasks;
+  }
+  return defaultGrowthTasks.map((task) => ({ ...task, completed: false }));
 }
 
-function writeLocalGrowthActivities(userId: string, activities: Set<GrowthActivityKind>) {
-  window.localStorage.setItem(growthActivityStorageKey(userId), JSON.stringify([...activities]));
-  emitChange();
+function demoTaskCompleted(task: Omit<GrowthTask, "completed">, snapshot: TodaySnapshot) {
+  switch (task.target) {
+    case "sleep":
+      return isCompleteSleepRecord(snapshot.sleep);
+    case "exercise":
+      return Number(snapshot.exercise?.exercise_minutes ?? 0) > 0 || Number(snapshot.exercise?.steps ?? 0) > 0;
+    case "mood":
+      return Boolean(snapshot.mood);
+    case "nutrition":
+      return isCompleteNutritionRecord(snapshot.nutrition);
+    case "focus":
+      return snapshot.focusMinutes > 0;
+    case "face":
+      return isCompleteFaceRecord(snapshot.face);
+  }
 }
 
-async function loadGrowthActivities(userId: string) {
-  const activities = loadLocalGrowthActivities(userId);
-  if (isDemoMode()) return activities;
-  const date = todayISO();
-  const eventKeys: Record<GrowthActivityKind, string> = {
-    checkin: `${date}:checkin`,
-    share: `${date}:share`,
-    ai: `${date}:ai`,
-  };
+async function loadCloudTodayRewardModules(userId: string, rewardDay = todayISO()): Promise<DailyRewardModule[]> {
+  const eventKeys = DAILY_REWARD_MODULES.map((module) => `${rewardDay}:${module}`);
   const { data, error } = await supabase
     .from("growth_reward_ledger")
     .select("event_key")
     .eq("user_id", userId)
-    .in("event_key", Object.values(eventKeys));
-  if (error) {
-    throw error;
+    .in("event_key", eventKeys);
+  if (error) throw error;
+  const modules = new Set<DailyRewardModule>();
+  for (const row of data ?? []) {
+    const key = typeof row.event_key === "string" ? row.event_key : "";
+    const suffix = key.split(":").pop() ?? "";
+    const normalized = normalizeDailyRewardModule(suffix);
+    if (normalized) modules.add(normalized);
   }
-  const completedKeys = new Set((data ?? []).map((row) => String(row.event_key ?? "")));
-  (Object.entries(eventKeys) as Array<[GrowthActivityKind, string]>).forEach(([activity, eventKey]) => {
-    if (completedKeys.has(eventKey)) activities.add(activity);
-  });
-  writeLocalGrowthActivities(userId, activities);
-  return activities;
+  return [...modules];
 }
 
-export function loadGrowthTasks(userId: string): GrowthTask[] {
-  const cache = readJson<GrowthCache | null>(`nava-growth-state:${userId}`, null);
-  if (cache?.date === todayISO() && Array.isArray(cache.tasks)) return cache.tasks;
-  return defaultGrowthTasks.map((task) => ({ ...task, completed: false }));
-}
-
-function taskCompleted(
-  task: Omit<GrowthTask, "completed">,
-  profile: UserProfile | null,
-  snapshot: TodaySnapshot,
-  activities: Set<GrowthActivityKind>,
-) {
-  switch (task.id) {
-    case "profile-foundation":
-      return Boolean(profile?.username?.trim() && profile?.occupation?.trim() && profile?.age_group?.trim());
-    case "profile-goal":
-      return Boolean(profile?.goal?.trim());
-    case "daily-checkin":
-      return activities.has("checkin");
-    case "share-card":
-      return activities.has("share");
-    case "ai-conversation":
-      return activities.has("ai");
-    case "sleep-window":
-      return isCompleteSleepRecord(snapshot.sleep);
-    case "move-break":
-      return Number(snapshot.exercise?.exercise_minutes ?? 0) >= 20 || Number(snapshot.exercise?.steps ?? 0) >= 3000;
-    case "mood-checkin":
-      return Boolean(
-        snapshot.mood
-        && Array.isArray(snapshot.mood.factors)
-        && snapshot.mood.factors.length > 0
-        && snapshot.mood.diary_content?.trim(),
-      );
-    case "nutrition-log":
-      return isCompleteNutritionRecord(snapshot.nutrition);
-    case "focus-block":
-      return snapshot.focusMinutes >= 25;
-    case "face-check":
-      return isCompleteFaceRecord(snapshot.face);
-    default:
-      return false;
+export async function resolveGrowthTasks(
+  userId: string,
+  authoritativeModules?: Iterable<string>,
+  rewardDay?: string,
+): Promise<GrowthTask[]> {
+  const date = rewardDay || todayISO();
+  let tasks: GrowthTask[];
+  if (isDemoMode()) {
+    const [snapshot, journal] = await Promise.all([getTodaySnapshot(userId), getJournalRecords(userId, date, date)]);
+    const claimed = new Set(readJson<string[]>(demoRewardLedgerKey, []));
+    const journalTargets = journalGrowthTargets(journal, snapshot.focusMinutes);
+    tasks = defaultGrowthTasks.map((task) => ({
+      ...task,
+      completed:
+        claimed.has(`${date}:${task.target}`)
+        || journalTargets.has(task.target)
+        || demoTaskCompleted(task, snapshot),
+    }));
+  } else {
+    const modules = authoritativeModules !== undefined
+      ? authoritativeModules
+      : await loadCloudTodayRewardModules(userId, date);
+    tasks = tasksFromRewardModules(modules);
   }
-}
-
-export async function resolveGrowthTasks(userId: string): Promise<GrowthTask[]> {
-  const date = todayISO();
-  const [profile, snapshot, activities, journal] = await Promise.all([loadProfile(userId), getTodaySnapshot(userId), loadGrowthActivities(userId), isDemoMode() ? [] : getJournalRecords(userId, date, date)]);
-  const journalTargets = journalGrowthTargets(journal, snapshot.focusMinutes);
-  const tasks = defaultGrowthTasks.map((task) => ({ ...task, completed: journalTargets.has(task.target) || taskCompleted(task, profile, snapshot, activities) }));
-  window.localStorage.setItem(`nava-growth-state:${userId}`, JSON.stringify({ date: todayISO(), tasks } satisfies GrowthCache));
+  window.localStorage.setItem(growthTaskCacheKey(userId), JSON.stringify({ date, tasks } satisfies GrowthCache));
   emitChange();
   return tasks;
 }
 
+/** Login, report sharing, and AI chat rewards are retired under the 6x10 daily record rule. */
 export async function recordGrowthActivity(userId: string, activity: GrowthActivityKind): Promise<GrowthRewardGrant | null> {
-  const localActivities = loadLocalGrowthActivities(userId);
-  if (isDemoMode()) {
-    if (localActivities.has(activity)) return null;
-    localActivities.add(activity);
-    writeLocalGrowthActivities(userId, localActivities);
-    return null;
-  }
-
-  const { data, error } = await growthRewardRpc("nava_record_growth_activity", { activity_kind: activity });
-  if (error) {
-    throw error;
-  }
-  localActivities.add(activity);
-  writeLocalGrowthActivities(userId, localActivities);
-  const result = data && typeof data === "object" ? data as Record<string, unknown> : {};
-  const awarded = Array.isArray(result.awarded) ? result.awarded : [];
-  const reward = awarded.find((item) => item && typeof item === "object") as Record<string, unknown> | undefined;
-  const eventKey = typeof reward?.eventKey === "string" ? reward.eventKey : "";
-  const points = Number(reward?.points);
-  if (!eventKey || !Number.isFinite(points) || points <= 0) return null;
-  return { eventKey, points: Math.round(points), source: typeof reward?.source === "string" ? reward.source : "verified_engagement" };
+  void userId;
+  void activity;
+  return null;
 }
 
 export function growthXp(tasks: GrowthTask[]) {
@@ -589,7 +515,15 @@ export type GrowthRewardGrant = {
   source: string;
 };
 
-export type GrowthSummary = { totalPoints: number; badges: string[]; awarded: GrowthRewardGrant[] };
+export type GrowthSummary = {
+  totalPoints: number;
+  availablePoints: number;
+  rewardDay?: string;
+  rewardTimezone?: string;
+  todayModules?: DailyRewardModule[];
+  badges: string[];
+  awarded: GrowthRewardGrant[];
+};
 
 type GrowthProgressCache = {
   points: number;
@@ -680,7 +614,7 @@ function readLocalGrowthProgress(userId: string, tasks: GrowthTask[], currentPoi
   };
 }
 
-export async function reconcileGrowthRewards(tasks: GrowthTask[]): Promise<GrowthSummary> {
+export async function reconcileGrowthRewards(tasks: GrowthTask[] = []): Promise<GrowthSummary> {
   if (isDemoMode()) return reconcileDemoGrowthRewards(tasks);
   const { data, error } = await growthRewardRpc("nava_reconcile_growth_rewards");
   if (error) {
@@ -689,8 +623,25 @@ export async function reconcileGrowthRewards(tasks: GrowthTask[]): Promise<Growt
   const result = data && typeof data === "object" ? data as Record<string, unknown> : {};
   const totalPoints = Number(result.totalPoints);
   if (!Number.isFinite(totalPoints) || totalPoints < 0) throw new Error("成长积分服务没有返回有效的真实积分总数。");
+  const parsedAvailable = Number(result.availablePoints);
+  const availablePoints = Number.isFinite(parsedAvailable) && parsedAvailable >= 0
+    ? Math.round(parsedAvailable)
+    : await loadGrowthTotalPoints();
+  const rewardDay = typeof result.rewardDay === "string" && result.rewardDay.length > 0 ? result.rewardDay : undefined;
+  const rewardTimezone = typeof result.rewardTimezone === "string" && result.rewardTimezone.length > 0 ? result.rewardTimezone : undefined;
+  const todayModules = Array.isArray(result.todayModules)
+    ? result.todayModules.flatMap((item) => {
+      if (typeof item !== "string") return [];
+      const normalized = normalizeDailyRewardModule(item);
+      return normalized ? [normalized] : [];
+    })
+    : undefined;
   return {
     totalPoints: Math.round(totalPoints),
+    availablePoints,
+    rewardDay,
+    rewardTimezone,
+    todayModules,
     badges: Array.isArray(result.badges) ? result.badges.filter((item): item is string => typeof item === "string") : [],
     awarded: Array.isArray(result.awarded) ? result.awarded.flatMap((item) => {
       if (!item || typeof item !== "object") return [];
@@ -698,43 +649,35 @@ export async function reconcileGrowthRewards(tasks: GrowthTask[]): Promise<Growt
       const eventKey = typeof reward.eventKey === "string" ? reward.eventKey : "";
       const points = Number(reward.points);
       if (!eventKey || !Number.isFinite(points) || points <= 0) return [];
-      return [{ eventKey, points: Math.round(points), source: typeof reward.source === "string" ? reward.source : "verified" }];
+      return [{ eventKey, points: Math.round(points), source: typeof reward.source === "string" ? reward.source : "verified_record" }];
     }) : [],
   };
 }
 
 function reconcileDemoGrowthRewards(tasks: GrowthTask[]): GrowthSummary {
-  const storageKey = "nava-demo-growth-reward-ledger:v1";
-  const initialLedger = window.localStorage.getItem(storageKey);
-  const claimed = new Set(initialLedger === null ? [] : readJson<string[]>(storageKey, []));
-  const completed = tasks.filter((task) => task.completed).map((task) => {
-    const eventSuffix = task.id === "daily-checkin"
-      ? "checkin"
-      : task.id === "share-card"
-        ? "share"
-        : task.id === "ai-conversation"
-          ? "ai"
-          : task.target;
-    const eventKey = task.category === "profile" ? `profile:${task.id}` : `${todayISO()}:${eventSuffix}`;
-    return { task, eventKey };
-  });
-  // A fresh local review session starts from a deterministic baseline. It must
-  // not replay every already-complete fixture as a stack of historical rewards;
-  // later user actions still produce normal one-time celebrations.
+  const date = todayISO();
+  const initialLedger = window.localStorage.getItem(demoRewardLedgerKey);
+  const claimed = new Set(initialLedger === null ? [] : readJson<string[]>(demoRewardLedgerKey, []));
+  const completed = tasks.filter((task) => task.completed).map((task) => ({
+    task,
+    eventKey: `${date}:${task.target}`,
+  }));
   if (initialLedger === null) {
     for (const { eventKey } of completed) claimed.add(eventKey);
-    window.localStorage.setItem(storageKey, JSON.stringify([...claimed]));
-    const totalPoints = growthXp(tasks);
-    return { totalPoints, badges: totalPoints >= 100 ? ["rhythm_observer"] : [], awarded: [] };
+    window.localStorage.setItem(demoRewardLedgerKey, JSON.stringify([...claimed]));
+    const todayModules = tasks.filter((task) => claimed.has(`${date}:${task.target}`)).map((task) => task.target);
+    const totalPoints = claimed.size * DAILY_MODULE_REWARD_POINTS;
+    return { totalPoints, availablePoints: totalPoints, rewardDay: date, todayModules, badges: totalPoints >= 100 ? ["rhythm_observer"] : [], awarded: [] };
   }
   const awarded = completed.flatMap<GrowthRewardGrant>(({ task, eventKey }) => {
     if (claimed.has(eventKey)) return [];
     claimed.add(eventKey);
-    return [{ eventKey, points: task.xp, source: task.category === "profile" ? "verified_profile" : "verified_record" }];
+    return [{ eventKey, points: task.xp, source: "verified_record" }];
   });
-  window.localStorage.setItem(storageKey, JSON.stringify([...claimed]));
-  const totalPoints = growthXp(tasks);
-  return { totalPoints, badges: totalPoints >= 100 ? ["rhythm_observer"] : [], awarded };
+  window.localStorage.setItem(demoRewardLedgerKey, JSON.stringify([...claimed]));
+  const todayModules = defaultGrowthTasks.filter((task) => claimed.has(`${date}:${task.target}`)).map((task) => task.target);
+  const totalPoints = claimed.size * DAILY_MODULE_REWARD_POINTS;
+  return { totalPoints, availablePoints: totalPoints, rewardDay: date, todayModules, badges: totalPoints >= 100 ? ["rhythm_observer"] : [], awarded };
 }
 
 export function subscribeProductivity(callback: () => void) {

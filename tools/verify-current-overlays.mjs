@@ -1,10 +1,13 @@
 import {chromium,webkit,expect} from '@playwright/test';
 import {createServer} from './web-server.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {applyProjectPublicEnv} from './project-env.mjs';
 applyProjectPublicEnv(process.cwd());
 const engine=process.env.NAVA_LAYOUT_ENGINE||'chromium';
-const out=process.env.NAVA_OVERLAY_CHECK_OUTPUT||`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/mobile-layout/overlays-${engine}`;await mkdir(out,{recursive:true});
+const workspaceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const out=process.env.NAVA_OVERLAY_CHECK_OUTPUT||path.join(workspaceRoot,'Build/TestRuns/App-Checks/mobile-layout',`overlays-${engine}`);await mkdir(out,{recursive:true});
 const server=await createServer({server:{host:'127.0.0.1',port:0,strictPort:true},logLevel:'silent'});await server.listen();
 const browser=await({chromium,webkit}[engine]).launch();const results=[],errors=[];
 try{

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {createServer} from './web-server.mjs';
 import {chromium,webkit,expect} from '@playwright/test';
 
-const output='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/journal-daily-completion';
+const workspaceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const output=path.join(workspaceRoot,'Build/TestRuns/App-Checks/journal-daily-completion');
 await mkdir(output,{recursive:true});
 // Real React bridge + real journal iframe; only server persistence is replaced.
 const service=`const key='daily-completion-fixture-records';

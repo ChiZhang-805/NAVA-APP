@@ -1,5 +1,16 @@
 # NAVA 当前完整交接（新任务唯一入口）
 
+## Daily record reward rules & canonical GitHub Pages release (2026-12-13)
+
+- **Daily record reward rules (P0-3B)** deployed cleanly across database, Edge Function, and Web client:
+  - Append-only migration `202612120001_daily_record_reward_rules.sql` applied selectively in one transaction to `wxteapvwagvhhtrjrbim` (checksum `c977c9153d3932ac0a97405493646c88`, receipt `Build/TestRuns/daily-record-rewards/database/deployment.json`). Pre/post ledger totals match identically (`85` rows / `1,260` points preserved); legacy draft `202609270001` remains unapplied and superseded.
+  - Six modules (`mood`, `sleep`, `exercise`, `nutrition`, `focus`, `face`) award `+10` points for the first confirmed valid record per account-locked IANA timezone day (`60`/day cap), without legacy 20/25-minute thresholds or retired login/share/AI/profile/todo/bare-face grants. `growth_reward_rules` and `user_reward_profiles` have RLS and block direct client writes; `nava_checkout_reward_cart` uses unified `nava_reward_points_balance()`.
+  - `export-user-data` deployed as **v40** (`ACTIVE`, `verify_jwt=true`, anonymous POST HTTP 401) including `user_reward_profiles` in both Edge and client export completeness contracts.
+  - Local verification passed: `verify-journal-rewards.mjs` (52/52 PGlite checks), `verify-record-observations-db.mjs` (134/134), `backend:verify`, `backend:typecheck` (25 functions), `backend:test` (60/60), `supabase:verify-shared`, 35 growth/reward/shop/export unit tests, `platforms:verify` (17/17), `ios:release:test` (21/21), `lint`, `repository:scan`, `build:review`, `build:native`, `auth:verify:production`, `interaction:test` (navigation 224/224, overlays 70/70, text-resize 24/24, secure draft), `verify-journal-daily-completion.mjs` (Chromium + WebKit), and 4-viewport bilingual `GrowthTasksScreen` screenshot checks.
+- **Canonical Web & Backend alignment (P0-1 / P0-3A, 2026-12-12)**:
+  - ChatGPT Sites is retired; `https://chizhang-805.github.io/nava-app-preview/` (`ChiZhang-805/nava-app-preview`) is the sole canonical public Web deployment. `ai-health-report` deployed as **v36** (`ACTIVE`, `verify_jwt=true`, anonymous POST HTTP 401). Compliance templates updated in `apps/web-mobile/public/privacy.html` and `terms.html` (legal entity & contact placeholders await operator completion before App Store submission).
+- **Local & Cloud workspace paths**: Live workspace moved from `Q:\NAVA-Workspace\NAVA-App` to `Q:\NAVA-Workspace\App`; `node_modules/@nava/*` junctions and active verification scripts now resolve workspace roots dynamically. Approved non-private documents sync to `G:\我的云端硬盘\NAVA-Workspace\APP` (excluding `Documents/Private`, `Build/AppleSigning`, `Build/Exports`, secrets, and caches).
+
 ## Current feature layout (2026-12-12)
 
 - Web and default iOS WebView screens are grouped by feature under

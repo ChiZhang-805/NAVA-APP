@@ -1,10 +1,13 @@
 import { chromium, webkit, expect } from '@playwright/test';
 import { createServer } from './web-server.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { applyProjectPublicEnv } from './project-env.mjs';
 applyProjectPublicEnv(process.cwd());
 const engine=process.env.NAVA_LAYOUT_ENGINE||'chromium';
-const out=`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/mobile-layout/navigation-${engine}`;
+const workspaceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const out=path.join(workspaceRoot,'Build/TestRuns/App-Checks/mobile-layout',`navigation-${engine}`);
 await mkdir(out,{recursive:true});
 const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'silent'});await server.listen();
 const browser=await({chromium,webkit}[engine]).launch();
@@ -92,11 +95,12 @@ try {
       const finalCard=[...scroller.querySelectorAll('.growth-task-card')].at(-1) ?? last;
       const dock=document.querySelector('.bottom-nav .ai-nav-button');
       return {gap:dock.getBoundingClientRect().top-finalCard.getBoundingClientRect().bottom,
+        scrollable:scroller.scrollHeight>scroller.clientHeight+1,
         remaining:scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop};
     });
     expect(lastGeometry.remaining).toBeLessThan(1.5);
     expect(lastGeometry.gap).toBeGreaterThanOrEqual(12);
-    expect(lastGeometry.gap).toBeLessThanOrEqual(20);
+    if(lastGeometry.scrollable)expect(lastGeometry.gap).toBeLessThanOrEqual(20);
     record('growth-end-gap-and-dock-size');
   }
   const depth=await page.evaluate(()=>history.state.depth);

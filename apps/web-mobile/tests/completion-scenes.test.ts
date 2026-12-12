@@ -31,12 +31,24 @@ test("all category actors remain reachable across eight installed completion bac
   assert.match(api.scenes["03"].zh ?? "", /每一份努力都在发光\s*✧/);
 });
 
-test("journal task display preserves exercise/focus thresholds", () => {
-  assert.deepEqual([...journalGrowthTargets([{ category: "sport", data: { durationMinutes: 19 } }])], []);
-  assert.deepEqual([...journalGrowthTargets([{ category: "sport", data: { durationMinutes: 20 } }])], ["exercise"]);
-  assert.ok(journalGrowthTargets([{ category: "focus", data: { durationMinutes: 10 } }, { category: "focus", data: { durationMinutes: 15 } }]).has("focus"));
-  assert.ok(journalGrowthTargets([{ category: "focus", data: { durationMinutes: 10 } }], 15).has("focus"));
-  assert.equal(journalGrowthTargets([{ category: "focus", data: { durationMinutes: 24 } }]).has("focus"), false);
+test("journal task display rewards any valid daily record without 20/25-minute thresholds", () => {
+  assert.deepEqual([...journalGrowthTargets([{ category: "sport", data: { durationMinutes: 0 } }])], []);
+  assert.deepEqual([...journalGrowthTargets([{ category: "sport", data: { durationMinutes: 1 } }])], ["exercise"]);
+  assert.deepEqual([...journalGrowthTargets([{ category: "sport", data: { durationMinutes: 19 } }])], ["exercise"]);
+  assert.deepEqual([...journalGrowthTargets([{ category: "focus", data: { durationMinutes: 0 } }])], []);
+  assert.ok(journalGrowthTargets([{ category: "focus", data: { durationMinutes: 5 } }]).has("focus"));
+  assert.ok(journalGrowthTargets([], 5).has("focus"));
+  assert.deepEqual(
+    [...journalGrowthTargets([
+      { category: "mood", data: { mood: "平静" } },
+      { category: "sleep", data: { bedtime: "23:00", wakeTime: "07:00" } },
+      { category: "sport", data: { durationMinutes: 10 } },
+      { category: "food", data: { foods: "燕麦" } },
+      { category: "focus", data: { durationMinutes: 10 } },
+      { category: "face", data: { feeling: "精神不错" } },
+    ])].sort(),
+    ["exercise", "face", "focus", "mood", "nutrition", "sleep"],
+  );
 });
 
 test("only a missing RPC permits rolling-release fallback", () => {

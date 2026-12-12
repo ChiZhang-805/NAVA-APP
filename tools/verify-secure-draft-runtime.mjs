@@ -1,6 +1,9 @@
 import {chromium,webkit} from '@playwright/test';
 import {createServer} from './web-server.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const workspaceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const server=await createServer({server:{host:'127.0.0.1',port:5284,strictPort:true},logLevel:'silent'});await server.listen();
 const results=[];
 const selectedEngine=process.env.NAVA_LAYOUT_ENGINE||'chromium';
@@ -37,5 +40,5 @@ try {
    });results.push({engine:name,...result});
   }finally{await browser.close();}
  }
- const dir='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/mobile-layout';await mkdir(dir,{recursive:true});await writeFile(`${dir}/secure-draft-runtime-${selectedEngine}.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results));
+ const dir=path.join(workspaceRoot,'Build/TestRuns/App-Checks/mobile-layout');await mkdir(dir,{recursive:true});await writeFile(`${dir}/secure-draft-runtime-${selectedEngine}.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results));
 }finally{await server.close();}

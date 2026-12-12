@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,unlinkSync,rmSync} from 'node:fs';
 import {execFileSync,spawnSync} from 'node:child_process';
 import path from 'node:path';
-const scanner=path.resolve('tools/verify-repository-files.mjs');
+import {fileURLToPath} from 'node:url';
+const repoRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const workspaceRoot=path.resolve(repoRoot,'..');
+const scanner=path.join(repoRoot,'tools/verify-repository-files.mjs');
 test('file audit permits only reviewed exact-version retirements and rejects live references',()=>{
- const fixtureRoot='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/full-file-audit-fixtures';
+ const fixtureRoot=path.join(workspaceRoot,'Build/TestRuns/App-Checks/full-file-audit-fixtures');
  mkdirSync(fixtureRoot,{recursive:true});
  const root=mkdtempSync(path.join(fixtureRoot,'fixture-'));
  try {

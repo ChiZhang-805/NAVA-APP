@@ -45,6 +45,7 @@ const tableContracts = [
   { name: "growth_reward_ledger", column: "user_id" },
   { name: "growth_badges", column: "user_id" },
   { name: "growth_progress_views", column: "user_id" },
+  { name: "user_reward_profiles", column: "user_id" },
   { name: "reward_cart_items", column: "user_id" },
   { name: "reward_orders", column: "user_id" },
   { name: "reward_order_items", column: "user_id" },

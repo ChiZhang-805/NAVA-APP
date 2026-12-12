@@ -4,7 +4,7 @@
 落在这个根下面，不得在 `Q:\` 或旧 `Z:\NAVA` 路径创建新内容：
 
 ```text
-Q:\NAVA-Workspace\NAVA-App
+Q:\NAVA-Workspace\App
 ├─ nava-app
 ├─ nava-app-preview
 ├─ Build
@@ -20,13 +20,14 @@ Q:\NAVA-Workspace\NAVA-App
 
 ## Paths
 
-- `Q:\NAVA-Workspace\NAVA-App\nava-app`: APP 主工程，也是日常开发唯一入口。
-- `Q:\NAVA-Workspace\NAVA-App\nava-app-preview`: 独立的静态预览发布仓库，
+- `Q:\NAVA-Workspace\App\nava-app`: APP 主工程，也是日常开发唯一入口。
+- `Q:\NAVA-Workspace\App\nava-app-preview`: 独立的静态预览发布仓库，
   不是 `nava-app` 的 worktree 或 submodule。
-- `Q:\NAVA-Workspace\NAVA-App\Build`: Sites 包、App 测试证据、构建与发布暂存。
-- `Q:\NAVA-Workspace\NAVA-App\Caches`: 可重建虚拟环境与工具缓存；不得保存唯一结果。
-- `Q:\NAVA-Workspace\NAVA-App\Documents`: 工作区级文档。私有签名材料仅在本机授权位置使用。
-- `Q:\NAVA-Workspace\HNE-BIO\data\shared`: 共享研究数据，属于独立研究项目。
+- `Q:\NAVA-Workspace\App\Build`: Sites 包、App 测试证据、构建与发布暂存。
+- `Q:\NAVA-Workspace\App\Caches`: 可重建虚拟环境与工具缓存；不得保存唯一结果。
+- `Q:\NAVA-Workspace\App\Documents`: 工作区级文档。私有签名材料仅在本机授权位置使用。
+- `Q:\NAVA-Workspace\Research\HNE-BIO\data\shared`: 共享研究数据，属于独立研究项目。
+- `G:\我的云端硬盘\NAVA-Workspace\APP`: Google Drive 云端双份同步目录（保存交接文档、需求文档、设计素材与选定非敏感归档；严格排除密钥、签名材料、`Documents/Private`、`Build/Exports` 及可重建缓存；本地开发与构建继续在 Q 盘，待未来不再需要 Q 盘时可直接退役本地非 Git 文件）。
 
 脚本必须从脚本文件位置解析 `nava-app` 和 workspace 根，不能把
 `process.cwd()` 当成可信项目根。需要引用另一个 Web 仓库时显式设置
