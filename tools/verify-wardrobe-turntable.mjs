@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import { createServer } from "./web-server.mjs";
 import { applyProjectPublicEnv } from "./project-env.mjs";
 
 applyProjectPublicEnv(process.cwd());
-const output = process.env.NAVA_WARDROBE_EVIDENCE_DIR ? `${process.env.NAVA_WARDROBE_EVIDENCE_DIR}/turntable` : "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/wardrobe-turntable";
+const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const output = process.env.NAVA_WARDROBE_EVIDENCE_DIR ? `${process.env.NAVA_WARDROBE_EVIDENCE_DIR}/turntable` : path.join(workspaceRoot, "Build/TestRuns/wardrobe-turntable");
 await mkdir(output, { recursive: true });
 const service = await readFile("apps/web-mobile/src/services/mascotWardrobe.ts", "utf8");
 const items = [...service.matchAll(/id: "([^"]+)", category: "(skin|accessory)", zh: "([^"]+)"/g)].map(([, id, category, name]) => ({ id, category, name }));
