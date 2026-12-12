@@ -1,9 +1,16 @@
 # NAVA Apple Health / Apple Watch 当前交付方案
 
-首次制定：2026-09-02；当前状态同步：2026-12-09
+首次制定：2026-09-02；当前状态同步：2026-12-13
 状态：实施基线；所有勾选项必须有代码、自动化或真机证据，不能以界面占位代替。
 
-## Current record integration build
+## Current TestFlight build — 1.0.0 (65) (2026-12-13)
+
+TestFlight **1.0.0 (65)** built from verified commit `a8ec966087a870d512f0766c97633fe5a2d2ad2b` on `release/testflight-cloud-20261109-auth` (including P0-3B 6×10 daily record reward UI, wardrobe 18-GLB `canonical-cat.jpg` fur-atlas alignment, and canonical GitHub Pages compliance templates).
+- Xcode 26.3 unsigned validation run `49013730926` passed both iPhone 15 Pro Max and iPhone SE (3rd generation) software-keyboard XCTest suites.
+- Signed upload run `49016642289` (job `150768240008`, 15m56s) succeeded with iPhone + embedded Watch archive (`** ARCHIVE SUCCEEDED **`), App Store Connect IPA export (`** EXPORT SUCCEEDED **`), and Apple delivery (`UPLOAD SUCCEEDED with no errors, 1 warning` at `2026-12-12T19:47:32Z`, Delivery UUID `c27ce3f5-4bf9-4b9c-a860-d45ba520f831`).
+- Receipt archived at `Build/TestRuns/record-integration/testflight-65-receipt.json`. Post-upload Apple processing, TestFlight tester-group availability, and physical iPhone + Apple Watch device acceptance remain to be verified on real hardware (see `Documents/P0-2_TestFlight_64_Device_Acceptance_Runbook.md`).
+
+### Prior build 64
 
 TestFlight 1.0.0 (64) rebuilt the same app code from `cd54892` after repository
 publication. Actions `48220871270` succeeded with iPhone and embedded Watch

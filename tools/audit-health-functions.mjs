@@ -1,12 +1,14 @@
 import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const projectRef = "wxteapvwagvhhtrjrbim";
-const windows = process.platform === "win32";
-const executable = windows ? process.env.ComSpec ?? "cmd.exe" : "npx";
-const args = windows
-  ? ["/d", "/s", "/c", `npx supabase functions list --project-ref ${projectRef}`]
-  : ["supabase", "functions", "list", "--project-ref", projectRef];
-const result = spawnSync(executable, args, { encoding: "utf8", shell: false });
+const result = spawnSync(
+  process.execPath,
+  [path.join(repoRoot, "tools/supabase.mjs"), "functions", "list", "--project-ref", projectRef, "--output", "json"],
+  { cwd: repoRoot, encoding: "utf8", shell: false, windowsHide: true },
+);
 if (result.status !== 0) throw new Error(result.error?.message || result.stderr?.trim() || "Unable to list Supabase functions.");
 const payload = JSON.parse(result.stdout);
 const functions = Array.isArray(payload) ? payload : payload.functions;

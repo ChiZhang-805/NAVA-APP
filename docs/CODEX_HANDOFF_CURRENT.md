@@ -1,5 +1,19 @@
 # NAVA 当前完整交接（新任务唯一入口）
 
+## TestFlight 1.0.0 (65), food-visualize v15 live acceptance & P1 cleanups (2026-12-13)
+
+- **TestFlight 1.0.0 (65) uploaded**:
+  - Built from `a8ec966087a870d512f0766c97633fe5a2d2ad2b` (`release/testflight-cloud-20261109-auth`, includes P0-3B 6×10 daily reward UI & wardrobe 18-GLB texture alignment).
+  - Unsigned Xcode 26.3 validation (`49013730926`) passed both iPhone 15 Pro Max and iPhone SE (3rd generation); signed archive/export/upload (`49016642289`) returned `UPLOAD SUCCEEDED with no errors, 1 warning` at `2026-12-12T19:47:32Z`, Delivery UUID `c27ce3f5-4bf9-4b9c-a860-d45ba520f831` (receipt `Build/TestRuns/record-integration/testflight-65-receipt.json`). Tester install availability and physical iPhone/Watch acceptance remain unverified until completed on device (`Documents/P0-2_TestFlight_64_Device_Acceptance_Runbook.md`).
+- **Standardized dish visual pipeline (`food-visualize` v15) live 2/2 PASS**:
+  - Fixed four root causes without relaxing any transparent-PNG geometry/opacity or semantic QA thresholds (`0.90 / 0.85 / 0.05 / 0.06`): (1) aligned `food-visual-normalize.ts` foreground bounding threshold (`alpha <= 8`) with `validateFoodVisualPng` and filled `alpha=0` transparent exterior pixels with clean light-neutral RGB `[244,247,250,0]` instead of pitch black `[0,0,0,0]`; (2) updated generator framing prompt for generous 12–16% uniform studio backdrop margin before deterministic 88% normalization and removed hallucination-triggering garnish words (`fruit/berries/nuts/mint/honey`) from text-only positive prompts; (3) added flat 8-key JSON template & [0,1] rubric calibration to the critic prompt; (4) replaced opaque `render_failed` with typed `quality_schema_*` / `quality_rejected_*` / `evidence_invalid_schema` / `provider_timeout` safe codes and numeric-only rejection diagnostics.
+  - Deployed `food-visualize` **v15** (`ACTIVE`, `verify_jwt=false`, capability-gated) and `admin-service-status` (allowlisted `quality_rejected_*` mapping). Isolated 2-sample live run (`node tools/verify-food-render-live.mjs --approved-live-test`) passed **2/2** (`passed: true, cleaned: true`): `photo` (`西红柿炒鸡蛋`, ready on attempt 1, `wan2.7-image+aidge-image-matting-2026-04-28+png-normalize`) and `text` (`燕麦酸奶`, ready on attempt 2, `wan2.7-image-pro+aidge-image-matting-2026-04-28+png-normalize`); both transparent 1024×1024 PNGs visually verified and disposable account/assets cleaned (`Build/TestRuns/App-Checks/food-render-live/receipt.json`).
+- **Legacy `health-auto-export` retired (authorized)**:
+  - Verified `public.health_imports` has 0 rows and zero client/backend code references `health-auto-export` or `HEALTH_EXPORT_API_KEY`. Deleted `health-auto-export` Edge Function and unset `HEALTH_EXPORT_API_KEY` secret; `npm run health:audit:production` confirms `health-sync-ingest` ACTIVE v30 (`verify_jwt=true`) and `health-auto-export: not active`. `public.health_imports` table preserved for export compatibility.
+- **P1 ecosystem & catalog status audited**:
+  - Shop (`public.reward_products`) already has 4 published products (10–25 pts, inventory 42–49, 1 image each; 11 historical orders); operator can adjust prices/SKUs in Admin Console.
+  - WeChat/QQ OAuth (`social-oauth`) still awaits external platform app credentials (`WECHAT_APP_ID_NAVA`, `WECHAT_APP_SECRET_NAVA`, `QQ_APP_ID_NAVA`, `QQ_API_KEY_NAVA`, `NAVA_SOCIAL_OAUTH_STATE_SECRET`, `NAVA_SOCIAL_AUTH_REDIRECT_URLS`) plus a custom HTTPS domain hosting `/.well-known/apple-app-site-association` and `com.apple.developer.associated-domains` entitlement/profile update.
+
 ## Daily record reward rules & canonical GitHub Pages release (2026-12-13)
 
 - **Daily record reward rules (P0-3B)** deployed cleanly across database, Edge Function, and Web client:

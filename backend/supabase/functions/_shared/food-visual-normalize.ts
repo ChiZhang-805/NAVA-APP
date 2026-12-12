@@ -139,9 +139,14 @@ export async function normalizeFoodVisualPng(bytes: Uint8Array): Promise<{ bytes
   let minX = width, minY = height, maxX = -1, maxY = -1, transparent = 0, foreground = 0, opaque = 0;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const alpha = rgba[(y * width + x) * 4 + 3];
-    if (alpha === 0) transparent++;
-    else { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
-    if (alpha > 8) { foreground++; if (alpha >= 240) opaque++; }
+    // Match validateFoodVisualPng's alpha <= 8 transparency threshold so faint
+    // neural-matting edge haze does not falsely expand bounds to the frame edge.
+    if (alpha <= 8) transparent++;
+    else {
+      foreground++;
+      if (alpha >= 240) opaque++;
+      minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    }
   }
   if (!foreground) throw new FoodPngError('png_no_foreground', 'canvas has no visible foreground.', diagnostics);
   if (!transparent) throw new FoodPngError('png_no_transparency', 'real transparent background is required.', diagnostics);
@@ -164,11 +169,24 @@ export async function normalizeFoodVisualPng(bytes: Uint8Array): Promise<{ bytes
       const px = ix + dx, py = iy + dy;
       if (px < minX || px > maxX || py < minY || py > maxY) continue;
       const i = (py * width + px) * 4;
-      const weight = (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * rgba[i + 3];
+      const sampleAlpha = rgba[i + 3] <= 8 ? 0 : rgba[i + 3];
+      const weight = (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * sampleAlpha;
       alpha += weight; red += weight * rgba[i]; green += weight * rgba[i + 1]; blue += weight * rgba[i + 2];
     }
     const i = (y * canvasSize + x) * 4;
-    if (alpha > 0) { output[i] = Math.round(red / alpha); output[i + 1] = Math.round(green / alpha); output[i + 2] = Math.round(blue / alpha); output[i + 3] = Math.round(alpha); }
+    if (alpha > 0) {
+      output[i] = Math.round(red / alpha);
+      output[i + 1] = Math.round(green / alpha);
+      output[i + 2] = Math.round(blue / alpha);
+      output[i + 3] = Math.round(alpha);
+    } else {
+      // Keep alpha strictly 0 (truly transparent) while avoiding pitch-black RGB
+      // [0,0,0,0] so RGB-only vision preprocessors do not render a black backdrop.
+      output[i] = 244;
+      output[i + 1] = 247;
+      output[i + 2] = 250;
+      output[i + 3] = 0;
+    }
   }
   const normalized = await encodeRgba(output);
   // Keep this independent pixel/CRC/geometry validation; normalizing never establishes acceptance.

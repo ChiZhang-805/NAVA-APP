@@ -67,6 +67,14 @@ Deno.test('normalization keeps color at soft edges instead of mixing RGB from tr
   assert(edgeCount>100,'fixture should exercise antialiased pixels');
 });
 
+Deno.test('faint sub-threshold neural matting border haze (alpha <= 8) is ignored while visible border pixels still reject',async()=>{
+  const hazy=await providerFoodPng({borderHazeAlpha:5});
+  const result=await normalizeFoodVisualPng(hazy);
+  const validated=await validateFoodVisualPng(result.bytes);
+  assert(validated.width===1024&&validated.height===1024,'hazy matte normalized cleanly');
+  await rejects(await providerFoodPng({borderHazeAlpha:12}),'png_subject_clipped');
+});
+
 Deno.test('normalization rejects opaque, empty, translucent, clipped and elliptical subjects; never invents alpha or repairs geometry',async()=>{
   await rejects(await providerFoodPng({alpha:'opaque'}),'png_no_transparency');
   await rejects(await providerFoodPng({alpha:'empty'}),'png_no_foreground');

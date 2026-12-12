@@ -1,11 +1,18 @@
-import { normalizeFoodVisualEvidence, foodVisualPrompt, foodVisualCriticPrompt, parseFoodVisualQuality, passesFoodVisualQuality, foodVisualSpecification } from './food-visual.ts';
+import { normalizeFoodVisualEvidence, foodVisualPrompt, foodVisualCriticPrompt, foodVisualQualityThresholds, parseFoodVisualQuality, passesFoodVisualQuality, foodVisualSpecification } from './food-visual.ts';
 import { FoodPngError, validateFoodVisualPng, type FoodPngDiagnostics } from './food-visual-png.ts';
 import { normalizeFoodVisualPng } from './food-visual-normalize.ts';
 import { hasFoodMattingCredentials, matteGeneratedFood } from './food-matting.ts';
 
 export type SavedFoodInput = { name: string | null; amount: string | null; photoPath: string | null; photoBucket: string | null; kind: string };
+export type FoodRenderDiagnostics = FoodPngDiagnostics & Partial<Record<
+  'dishIdentityScore' | 'visibleIngredientRecall' | 'unexpectedIngredientScore' | 'artifactScore' |
+  'plateCompositionPass' | 'hasTextOrWatermark' | 'hasHandsOrUtensils',
+  number
+>>;
 export class FoodRenderError extends Error {
-  constructor(public code: string, public diagnostics: FoodPngDiagnostics = {}) { super(code); }
+  constructor(public code: string, public diagnostics: FoodRenderDiagnostics = {}, message?: string) {
+    super(message ?? code);
+  }
 }
 
 /** The user explicitly authorized this legacy secret inside the canonical NAVA project only. */
@@ -54,10 +61,14 @@ export async function prepareFoodEvidence(input: SavedFoodInput, sourceUrl: stri
   // A planner's guessed recipe must never become self-validating "evidence".
   // Text-only rendering and its critic see the exact persisted words, with no
   // model-expanded ingredient list or appearance description.
-  return normalizeFoodVisualEvidence(sourceUrl ? { ...data, kind: 'photo' } : {
-    kind: 'text', dishName: input.name, ingredients: [], container: data.container,
-    description: `Saved food: ${input.name ?? ''}\nSaved amount: ${input.amount ?? 'unspecified'}`,
-  });
+  try {
+    return normalizeFoodVisualEvidence(sourceUrl ? { ...data, kind: 'photo' } : {
+      kind: 'text', dishName: input.name, ingredients: [], container: data.container,
+      description: `Saved food: ${input.name ?? ''}\nSaved amount: ${input.amount ?? 'unspecified'}`,
+    });
+  } catch (cause) {
+    throw new FoodRenderError('evidence_invalid_schema', {}, cause instanceof Error ? cause.message : 'Invalid food visual evidence.');
+  }
 }
 
 function imageEndpoint() {
@@ -92,7 +103,10 @@ function decodeImage(value: unknown) {
 
 export async function generateFoodAsset(evidence: ReturnType<typeof normalizeFoodVisualEvidence>, sourceUrl: string | null, attempt: number, deadline: Deadline) {
   const model = attempt > 1 ? Deno.env.get('NAVA_FOOD_RENDER_FALLBACK_MODEL') || 'wan2.7-image-pro' : Deno.env.get('NAVA_FOOD_RENDER_MODEL') || 'wan2.7-image';
-  const prompt = foodVisualPrompt(evidence);
+  const retryFeedback = attempt > 1
+    ? 'Strictly show ONLY the plain bare food explicitly named in the evidence with ZERO extra toppings or garnish, and keep the entire circular white rim comfortably centered with wide uniform margins on all four sides.'
+    : undefined;
+  const prompt = foodVisualPrompt(evidence, retryFeedback);
   const custom = Deno.env.get('NAVA_FOOD_RENDER_URL');
   let bytes: Uint8Array; let resultUrl: string | null = null; let mattingModel = '';
   let normalizationDiagnostics: FoodPngDiagnostics | undefined;
@@ -154,7 +168,37 @@ export async function generateFoodAsset(evidence: ReturnType<typeof normalizeFoo
 
 export async function reviewFoodAsset(evidence: ReturnType<typeof normalizeFoodVisualEvidence>, sourceUrl: string | null, assetUrl: string, deadline: Deadline) {
   const data = await visionJson([{ type: 'text', text: foodVisualCriticPrompt(evidence) }, ...(sourceUrl ? [{ type: 'image_url', image_url: { url: sourceUrl, detail: 'high' } }] : []), { type: 'image_url', image_url: { url: assetUrl, detail: 'high' } }], deadline, 'quality');
-  const quality = parseFoodVisualQuality(data);
-  if (!passesFoodVisualQuality(quality)) throw new FoodRenderError('quality_rejected');
+  let quality: ReturnType<typeof parseFoodVisualQuality>;
+  try {
+    quality = parseFoodVisualQuality(data);
+  } catch (cause) {
+    const msg = cause instanceof Error ? cause.message : 'Invalid food visual quality schema.';
+    const schemaCode = /unexpected field/i.test(msg) ? 'quality_schema_extra_key'
+      : /Missing quality field/i.test(msg) ? 'quality_schema_missing_key'
+      : /finite number/i.test(msg) ? 'quality_schema_bad_score'
+      : /must be boolean/i.test(msg) ? 'quality_schema_bad_bool'
+      : /Quality feedback/i.test(msg) ? 'quality_schema_bad_feedback'
+      : 'quality_invalid_schema';
+    throw new FoodRenderError(schemaCode, {}, msg);
+  }
+  if (!passesFoodVisualQuality(quality)) {
+    const reason = quality.hasTextOrWatermark ? 'quality_rejected_text'
+      : quality.hasHandsOrUtensils ? 'quality_rejected_hands'
+      : !quality.plateCompositionPass ? 'quality_rejected_composition'
+      : quality.unexpectedIngredientScore > foodVisualQualityThresholds.unexpectedIngredientScore ? 'quality_rejected_unexpected'
+      : quality.artifactScore > foodVisualQualityThresholds.artifactScore ? 'quality_rejected_artifact'
+      : quality.dishIdentityScore < foodVisualQualityThresholds.dishIdentityScore ? 'quality_rejected_identity'
+      : quality.visibleIngredientRecall < foodVisualQualityThresholds.visibleIngredientRecall ? 'quality_rejected_recall'
+      : 'quality_rejected';
+    throw new FoodRenderError(reason, {
+      dishIdentityScore: quality.dishIdentityScore,
+      visibleIngredientRecall: quality.visibleIngredientRecall,
+      unexpectedIngredientScore: quality.unexpectedIngredientScore,
+      artifactScore: quality.artifactScore,
+      plateCompositionPass: quality.plateCompositionPass ? 1 : 0,
+      hasTextOrWatermark: quality.hasTextOrWatermark ? 1 : 0,
+      hasHandsOrUtensils: quality.hasHandsOrUtensils ? 1 : 0,
+    });
+  }
   return { ...quality, evidenceKind: sourceUrl ? 'photo' : 'text' };
 }

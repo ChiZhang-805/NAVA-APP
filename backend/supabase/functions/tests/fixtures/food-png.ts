@@ -34,7 +34,7 @@ export function base64(bytes:Uint8Array){
 export type ProviderPngOptions = {
   width?: number; height?: number; radius?: number; centerX?: number; centerY?: number; aspect?: number;
   color?: 2 | 3 | 4 | 6; depth?: 1 | 2 | 4 | 8 | 16; alpha?: 'opaque' | 'empty' | 'ghost';
-  filters?: boolean; interlace?: boolean; extraInflatedByte?: boolean; borderPixel?: boolean;
+  filters?: boolean; interlace?: boolean; extraInflatedByte?: boolean; borderPixel?: boolean; borderHazeAlpha?: number;
   missingTransparency?: boolean; invalidPaletteIndex?: boolean; softEdge?: boolean;
 };
 /** Deliberately non-normalized vendor samples, including packed indexed transparency. */
@@ -48,8 +48,9 @@ export async function providerFoodPng(options: ProviderPngOptions = {}) {
     const row=new Uint8Array(rowBytes),filter=options.filters?y%5:0;
     for(let x=0;x<width;x++){
       const distance=Math.hypot(x-(options.centerX??420), (y-(options.centerY??290))/(options.aspect??1));
+      const isBorderHaze=Boolean(options.borderHazeAlpha&&((x===0||x===width-1||y===0||y===height-1)));
       const inside=distance<=(options.radius??180) || (options.borderPixel&&x===0&&y===0);
-      const alpha=options.alpha==='opaque'?255:options.alpha==='empty'?0:inside?(options.alpha==='ghost'?128:options.softEdge&&distance>(options.radius??180)-2?128:255):0;
+      const alpha=options.alpha==='opaque'?255:options.alpha==='empty'?0:inside?(options.alpha==='ghost'?128:options.softEdge&&distance>(options.radius??180)-2?128:255):(isBorderHaze?options.borderHazeAlpha!:0);
       if(color===3){
         const index=options.invalidPaletteIndex&&x===0&&y===0?3:alpha?1:0;
         row[Math.floor(x*depth/8)]|=index<<(8-depth-x*depth%8);

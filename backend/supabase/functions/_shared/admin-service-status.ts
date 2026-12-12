@@ -102,7 +102,7 @@ function foodError(code: unknown) {
   if (/^(aidge_(nopermission|forbidden|unauthorized|invalidaccesskeyid)|.*_(401|403))$/.test(code)) return 'permission_denied';
   if (/^(aidge_(insufficientbalance|accountoverdue|freequotaexhausted)|.*_402)$/.test(code)) return 'insufficient_balance';
   if (/^(aidge_(throttling|throttling\.user|throttling\.api|ratelimitexceeded)|.*_429)$/.test(code)) return 'rate_limited';
-  if (code === 'quality_rejected') return 'quality_rejected';
+  if (/^quality_rejected(?:_(identity|recall|unexpected|artifact|composition|text|hands))?$/.test(code)) return 'quality_rejected';
   if (/^(invalid_transparent_output|transparent_output_unavailable|png_(file_size|signature|malformed|crc|canvas_size|pixel_format|interlace|compression|no_foreground|no_transparency|transparency_ratio|subject_opacity|subject_geometry|subject_clipped))$/.test(code)) return 'transparent_output_invalid';
   if (code === 'provider_not_configured' || code === 'aidge_not_configured') return 'configuration_missing';
   if (/^(render_failed|render_timeout|matting_failed|request_timeout|attempts_exhausted|dispatch_exhausted|dispatch_unavailable)$/.test(code)) return code;

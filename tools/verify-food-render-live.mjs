@@ -4,15 +4,17 @@ import { execFileSync } from 'node:child_process';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 if (!process.argv.includes('--approved-live-test')) throw new Error('Explicit live-test approval required.');
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const workspaceRoot = path.resolve(repoRoot, '..');
 const project = 'wxteapvwagvhhtrjrbim', url = `https://${project}.supabase.co`;
-const output = path.resolve('../Build/TestRuns/App-Checks/food-render-live');
+const output = path.join(workspaceRoot, 'Build/TestRuns/App-Checks/food-render-live');
 await mkdir(output, { recursive: true });
-const cli = path.resolve('node_modules/.bin/supabase.cmd');
 // Values stay in this process; never pass credentials through command arguments.
 let raw;
-try { raw = execFileSync('powershell.exe', ['-NoProfile', '-Command', `& '${cli.replaceAll("'", "''")}' projects api-keys --project-ref ${project} --output json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
+try { raw = execFileSync(process.execPath, [path.join(repoRoot, 'tools/supabase.mjs'), 'projects', 'api-keys', '--project-ref', project, '--output', 'json'], { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }); }
 catch { throw new Error('Could not load canonical project test credentials. No values logged.'); }
 const keys = JSON.parse(raw); raw = null;
 const service = keys.find(key => key.name === 'service_role')?.api_key;
@@ -46,7 +48,7 @@ try {
     let mediaPath = null;
     if (kind === 'photo') {
       mediaPath = `${userId}/journal-food/${id}/synthetic-tomato-eggs.png`;
-      const image = await readFile('docs/visual-prototypes/assets/diet-flow/tomato-eggs.png');
+      const image = await readFile(path.join(repoRoot, 'docs/visual-prototypes/assets/diet-flow/tomato-eggs.png'));
       const upload = await account.storage.from('diet-photos').upload(mediaPath, image, { contentType: 'image/png' });
       if (upload.error) throw new Error('Could not upload synthetic photo fixture.');
     }

@@ -121,11 +121,16 @@ Deno.test('saved food render worker never marks failed/opaque/unreviewed media r
       assert(Object.values(failure?.diagnostics as Record<string,unknown>).every(value=>typeof value==='number'&&Number.isFinite(value)),'failure diagnostics contain non-numeric data');
     });
     await t.step('missing QA and rejected semantic scores remove candidate and never finish ready',async()=>{
-      for(const result of [{...validQa,artifactScore:undefined},{...validQa,plateCompositionPass:false}]){
-        reset();qa=result;await run();
-        assert(uploads().length===1&&removes().length===1&&ready().length===0,'unreviewed candidate exposed');
-        assert(finishes().length===1&&finishes()[0].p_asset_path===null,'failed QA retained path');
-      }
+      reset();qa={...validQa,artifactScore:undefined};await run();
+      assert(uploads().length===1&&removes().length===1&&ready().length===0,'unreviewed candidate exposed');
+      assert(finishes().length===1&&finishes()[0].p_asset_path===null&&finishes()[0].p_error_code==='quality_schema_missing_key','schema failure lost typed code');
+      reset();qa={...validQa,plateCompositionPass:false};await run();
+      assert(uploads().length===1&&removes().length===1&&ready().length===0,'rejected candidate exposed');
+      assert(finishes().length===1&&finishes()[0].p_asset_path===null&&finishes()[0].p_error_code==='quality_rejected_composition','rejected QA lost code');
+      const rejectedLog=logs.find(log=>log.event==='food_render_result')?.details;
+      assert(rejectedLog?.code==='quality_rejected_composition','rejected QA log missing');
+      const diag=rejectedLog?.diagnostics as Record<string,unknown>;
+      assert(diag?.plateCompositionPass===0&&diag?.dishIdentityScore===validQa.dishIdentityScore,'numeric QA diagnostics missing');
     });
     await t.step('source changed during generation rejects attachment and removes candidate',async()=>{
       reset();finishAccepted=false;await run();

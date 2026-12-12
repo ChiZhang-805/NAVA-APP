@@ -81,7 +81,9 @@ async function processJob(admin: SupabaseClient, job: Job) {
     assetPath = null;
   } catch (cause) {
     if (assetPath) await admin.storage.from('diet-renders').remove([assetPath]);
-    const code = cause instanceof FoodRenderError ? cause.code : cause instanceof DOMException && cause.name === 'TimeoutError' ? 'provider_timeout' : 'render_failed';
+    const code = cause instanceof FoodRenderError ? cause.code
+      : cause instanceof DOMException && (cause.name === 'TimeoutError' || cause.name === 'AbortError') ? 'provider_timeout'
+      : 'render_failed';
     await finish(null, null, {}, code);
     console.info('food_render_result', { code, ...(cause instanceof FoodRenderError ? { diagnostics: cause.diagnostics } : {}) }); // Fixed codes/numbers only; no URLs, pixels, tokens or provider output.
   }

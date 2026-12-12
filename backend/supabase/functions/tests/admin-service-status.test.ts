@@ -135,6 +135,11 @@ Deno.test('admin service status: authorization, isolated configuration and safe 
       applyFoodObservations(services, [{ state: 'failed', updated_at: '2026-11-20T11:59:00Z', last_error_code: `png_${suffix}` }], now);
       assert(services.find(item => item.id === 'food_visual')?.errorCode === (suffix === 'unexpected_private_value' ? 'processing_failed' : 'transparent_output_invalid'), 'PNG category/allowlist differs');
     }
+    for (const code of ['quality_rejected','quality_rejected_identity','quality_rejected_recall','quality_rejected_unexpected','quality_rejected_artifact','quality_rejected_composition','quality_rejected_text','quality_rejected_hands','quality_rejected_private_123']) {
+      const services = configuredServices(name => env[name]);
+      applyFoodObservations(services, [{ state: 'failed', updated_at: '2026-11-20T11:59:00Z', last_error_code: code }], now);
+      assert(services.find(item => item.id === 'food_visual')?.errorCode === (code === 'quality_rejected_private_123' ? 'processing_failed' : 'quality_rejected'), 'quality category/allowlist differs');
+    }
   });
   await t.step('DB outage is isolated from the independent balance query', async () => {
     const isolated = createAdminServiceStatusHandler({ ...dependencies, readFoodObservations: async () => { throw Error('private SQL'); } });
