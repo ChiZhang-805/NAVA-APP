@@ -1,5 +1,20 @@
 # NAVA 当前完整交接（新任务唯一入口）
 
+## Multi-iPhone adaptive architecture, local UI design plugin & Apple Liquid Glass / hit-target refinement (2026-12-14)
+
+- **Multi-iPhone catalog, unified safe areas & desktop switcher (`iphonePreviewDevices.ts`, `DesktopDevicePreviewChrome.tsx`, `global.css`, `product-ui.css`, `app-skins.css`, `detail-sheets.css`)**:
+  - Expanded Apple-calibrated preview catalog from 18 to **20 models** by adding `iPhone SE (3rd gen)` (`375×667 @2x`, no cutout, `safeTop: 20pt`, `safeBottom: 0pt`, no Home Indicator) and `iPhone 13 mini` (`375×812 @3x` from `1080×2340`, notch `safeTop: 50pt`), grouped into **6 structural tiers** (`iphone-se-3`, `iphone-16e`, `iphone-16`, `iphone-17-pro`, `iphone-air`, `iphone-17-pro-max`).
+  - Added a desktop-only, collapsed-by-default floating device switcher pill (`?device=<id>` + tab-scoped `sessionStorage`) showing the 6 structural tiers + full 20-model `<select>`, completely hidden on mobile/PWA and strictly stripped from native Capacitor builds (`npm run native-preview:test`: 42 JS/CSS artifacts verified).
+  - Fixed a real mobile-browser leak where `DesktopDevicePreviewChrome` previously set `--nava-system-safe-top` unconditionally outside the desktop media query; preview metrics now apply strictly when `(hover: hover) and (pointer: fine) and (min-width: 700px)` matches.
+  - Unified `--nava-safe-top` / `--nava-safe-bottom` across `:root` and `.nava-app-stage`, fixed short-height calendar rules (`max-height: 850px / 760px`) and `.option-two-home` header top offset so `iPhone SE 3 (20pt)`, `iPhone 14 (47pt)`, `13 mini (50pt)`, `15 Plus (59pt)`, `17 Pro Max (62pt)`, and `iPhone Air (68pt)` never enter the status/island safe lane, added `container: nava-phone / size` density rules, and eliminated a Chromium corner bleed on `54px`-radius `17 Pro Max`.
+- **Local UI design skill plugin (`~/.gemini/config/plugins/nava-ui-design`)**:
+  - Packaged 5 local Q-drive skills (`apple-design`, `ui-ux-pro-max`, `swiftui-pro`, `web-design-guidelines`, `vercel-react-best-practices`) without modifying `Q:\Codex\Live\skills\`; verified live discovery by Antigravity Language Server.
+- **Home & Records Explorer Apple Liquid Glass + Hit-Target Ergonomics (`product-ui.css`, `health-report-explorer.css`)**:
+  - Removed arbitrary blue-lavender AI gradients from home widget slots 1 & 4 in favor of a unified frosted-ice surface with quiet per-domain icon accents, ≥11px high-contrast secondary typography, balanced Liquid Glass top pills & bottom dock, and `prefers-reduced-transparency` / `prefers-contrast` fallbacks.
+  - Upgraded Records Explorer category tiles (replacing browser `text-decoration: underline` with Liquid Glass active tiles + accent indicator pill), added tabletop ambient shadow for dish visuals, and compacted front-card nutrition into a crisp 4-column macro strip while keeping unrecorded values honestly displayed as `—`.
+  - Standardized 4 touch hit-area ergonomics patterns: (1) small icon buttons (`weekly-chart-switch` upgraded `28×22` → `44×44`, `figma-header-action` `40×40` → `44×44`, `health-explorer-flip`, `weekly-share-button`, `weekly-period-controls`) keep refined `32–36px` glass visuals inside `44×44px` hit boxes; (2) slim floating `home-record-shortcut-hint` (`32px` visual) expands to `44px` vertically via `::after`; (3) adjacent widget/category cards match exact visual bounds to prevent neighbor mis-taps; (4) circular central NAVA orb clips hit region to `circle(50%)`.
+- **Verification**: `device-preview:test` (4/4), `test:web` (434/434), `test:contracts` (207/207), `lint`, `repository:scan`, `native-preview:test` (42 artifacts), `build:review`, `auth:verify:production`, `home-widgets:visual` (4 mobile viewports + all 20 iPhones), `weekly-report:visual` (5 viewports), `desktop-simulator:visual` (56 Chromium + WebKit states), and `navigation:visual` (224 checks).
+
 ## TestFlight 1.0.0 (65), food-visualize v15 live acceptance & P1 cleanups (2026-12-13)
 
 - **TestFlight 1.0.0 (65) uploaded**:

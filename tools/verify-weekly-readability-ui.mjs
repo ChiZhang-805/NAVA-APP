@@ -1,13 +1,16 @@
 // Local, explicitly demo-only layout fixtures. No claim of live AI verification.
 import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit, expect } from "@playwright/test";
 import { createServer } from "./web-server.mjs";
 import { applyProjectPublicEnv } from "./project-env.mjs";
 
+const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 applyProjectPublicEnv(process.cwd());
 const engine = process.env.NAVA_LAYOUT_ENGINE === "webkit" ? "webkit" : "chromium";
-const output = "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/weekly-readability" + (engine === "webkit" ? "-webkit" : "");
+const output = path.join(workspaceRoot, "Build/TestRuns/App-Checks/weekly-readability" + (engine === "webkit" ? "-webkit" : ""));
 await mkdir(output, { recursive: true });
 await writeFile(`${output}/report.json`, JSON.stringify({ passed: false }));
 const server = await createServer({ server: { host: "127.0.0.1", port: 5236, strictPort: true }, logLevel: "silent" });

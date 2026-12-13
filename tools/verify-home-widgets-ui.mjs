@@ -1,12 +1,14 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import { createServer } from "./web-server.mjs";
 import { IPHONE_PREVIEW_DEVICES } from "../apps/web-mobile/src/constants/iphonePreviewDevices.ts";
 import { applyProjectPublicEnv } from "./project-env.mjs";
 
 const root = process.cwd();
-const testRunsRoot = path.resolve("Q:\\NAVA-Workspace\\NAVA-App\\Build\\TestRuns");
+const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const testRunsRoot = path.resolve(workspaceRoot, "Build", "TestRuns");
 const outputDir = path.resolve(testRunsRoot, "App-Checks", "home-widget-inline-editor");
 const port = 5204;
 const viewports = [

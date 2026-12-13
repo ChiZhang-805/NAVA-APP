@@ -21,6 +21,7 @@ html {
   left: 0;
   width: 100%;
   height: var(--nava-app-canvas-height, 100%);
+  border-radius: inherit;
   pointer-events: none;
   z-index: -1;
   background: var(--skin-page-atmosphere, none), var(--skin-page-background);

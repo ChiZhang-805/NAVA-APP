@@ -49,6 +49,12 @@ button {
   touch-action: manipulation;
 }
 
+:root,
+.nava-app-stage {
+  --nava-safe-top: max(env(safe-area-inset-top, 0px), var(--nava-system-safe-top, 0px));
+  --nava-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--nava-system-safe-bottom, 0px));
+}
+
 .phone-frame {
   width: 100%;
   max-width: 480px;
@@ -57,14 +63,15 @@ button {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
+  container: nava-phone / size;
   background: rgba(252, 253, 248, 0.84);
   box-shadow: 0 0 0 1px rgba(32, 54, 43, 0.08);
   overflow: hidden;
 }
 
 .safe-top {
-  height: env(safe-area-inset-top);
-  min-height: 10px;
+  height: var(--nava-safe-top);
+  min-height: max(10px, var(--nava-safe-top));
 }
 
 .app-header {

@@ -1,19 +1,22 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from './web-server.mjs';
 import { chromium, webkit, expect } from '@playwright/test';
 import { applyProjectPublicEnv } from './project-env.mjs';
 
+const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 applyProjectPublicEnv(process.cwd());
 const engine = process.env.NAVA_LAYOUT_ENGINE || 'chromium';
 const safe = process.env.NAVA_LAYOUT_SAFE === '1';
 const keyboardOnly = process.env.NAVA_KEYBOARD_ONLY === '1';
-const output = `Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/mobile-layout/${engine}${safe ? '-safe' : ''}${keyboardOnly ? '-keyboard' : ''}${process.env.NAVA_LAYOUT_WIDTH ? `-width-${process.env.NAVA_LAYOUT_WIDTH}` : ''}`;
+const output = path.join(workspaceRoot, `Build/TestRuns/App-Checks/mobile-layout/${engine}${safe ? '-safe' : ''}${keyboardOnly ? '-keyboard' : ''}${process.env.NAVA_LAYOUT_WIDTH ? `-width-${process.env.NAVA_LAYOUT_WIDTH}` : ''}`);
 await mkdir(output, { recursive: true });
 const server = await createServer({ server: { host: '127.0.0.1', port: Number(process.env.NAVA_LAYOUT_PORT || 5279), strictPort: true }, logLevel: 'silent' });
 await server.listen();
 const base = server.resolvedUrls.local[0];
 const browser = await ({ chromium, webkit }[engine]).launch();
-const sizes = [[360,740],[375,812],[390,844],[430,932],[320,568],[375,667]].filter(([w])=>!process.env.NAVA_LAYOUT_WIDTH||w===Number(process.env.NAVA_LAYOUT_WIDTH));
+const sizes = [[360,740],[375,667],[375,812],[390,844],[420,912],[430,932],[440,956]].filter(([w])=>!process.env.NAVA_LAYOUT_WIDTH||w===Number(process.env.NAVA_LAYOUT_WIDTH));
 const routes = [
   ['home','today'],['records','record'],['chat','ai'],['growth','trends'],['profile','profile'],
   ...['personal','skin','wardrobe','health','watch','privacy','account'].map(v=>[`profile-${v}`,`profile&view=${v}`]),
@@ -45,10 +48,20 @@ async function ready(page) {
   if(await page.locator('.launch-sequence').isVisible())await page.locator('.launch-sequence').click();
   if(await page.locator('.completion-celebration-layer').isVisible())await page.keyboard.press('Escape');
 }
-async function safeArea(page) {
+function resolveSafeInsets(width, height) {
+  if (width === 375 && height === 667) return { top: 20, bottom: 0 };
+  if (width === 375 && height === 812) return { top: 50, bottom: 34 };
+  if (width === 390 && height === 844) return { top: 47, bottom: 34 };
+  if (width === 420 && height === 912) return { top: 68, bottom: 34 };
+  if (width === 440 && height === 956) return { top: 62, bottom: 34 };
+  if (width <= 360) return { top: 24, bottom: 16 };
+  return { top: 59, bottom: 34 };
+}
+async function safeArea(page, width, height) {
   if(!safe)return;
+  const { top, bottom } = resolveSafeInsets(width, height);
   const session=await page.context().newCDPSession(page);
-  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:59,bottom:34,left:0,right:0,topMax:59,bottomMax:34,leftMax:0,rightMax:0}});
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom,left:0,right:0,topMax:top,bottomMax:bottom,leftMax:0,rightMax:0}});
 }
 async function lastControl(page,name,width,height) {
   const root=page.locator('.phone-frame > .app-content');
@@ -159,7 +172,7 @@ try {
   const sizeIndex = sizes.findIndex(([w,h])=>w===width&&h===height);
   await setup(context,true,['violet-dusk','sky-ripple','glacier-mist'][sizeIndex%3]);
   const page=await context.newPage();
-  await safeArea(page);
+  await safeArea(page,width,height);
   page.on('pageerror',e=>report.errors.push(e.message));
   await page.goto(`${base}?demo=1&qa=admin-console#tab=today`,{waitUntil:'networkidle'});await ready(page);
   for(const [name,route] of routes){
@@ -225,7 +238,7 @@ try {
   const authContext=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN',reducedMotion:'reduce'});
   await setup(authContext,false);
   const auth=await authContext.newPage();
-  await safeArea(auth);
+  await safeArea(auth,width,height);
   await auth.goto(base,{waitUntil:'networkidle'});await ready(auth);
   await expect(auth.locator('.auth-form')).toBeVisible();
   for(const mode of ['signIn','signUp','reset']){
@@ -240,7 +253,7 @@ try {
   const recoveryContext=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN',reducedMotion:'reduce'});
   await setup(recoveryContext,true);
   const recovery=await recoveryContext.newPage();
-  await safeArea(recovery);
+  await safeArea(recovery,width,height);
   await recovery.goto(`${base}?demo=1&auth=recovery`,{waitUntil:'domcontentloaded'});await ready(recovery);
   await expect(recovery.locator('.auth-backdrop')).toBeAttached();
   await keyboard(recovery,'recovery-link',width,height,recovery.locator('input[autocomplete="new-password"]').last(),recovery.locator('.auth-submit'));

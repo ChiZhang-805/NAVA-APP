@@ -636,7 +636,7 @@
   --home-indicator-bottom: var(--nava-home-indicator-bottom, 8px);
   --home-indicator-height: var(--nava-home-indicator-height, 5px);
   --home-dock-center-bottom: max(
-    calc(var(--home-main-button-half) + var(--home-indicator-height) + var(--home-indicator-bottom) + var(--home-indicator-bottom)),
+    calc(var(--home-main-button-half) + max(12px, calc(var(--home-indicator-height) + var(--home-indicator-bottom) + var(--home-indicator-bottom)))),
     calc(env(safe-area-inset-bottom) + 40px)
   );
   --nava-dock-clearance: calc(var(--home-dock-center-bottom) + var(--home-main-button-half) + 12px);
