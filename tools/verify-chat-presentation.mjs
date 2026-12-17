@@ -4,7 +4,7 @@ import { chromium, webkit, expect } from '@playwright/test';
 import { createServer } from './web-server.mjs';
 import { applyProjectPublicEnv } from './project-env.mjs';
 
-const output = 'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/wardrobe-feedback/chat-presentation';
+const output = 'Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/wardrobe-feedback/chat-presentation';
 await mkdir(output, { recursive: true });
 applyProjectPublicEnv(process.cwd());
 const server = await createServer({ server: { host: '127.0.0.1', port: 5314, strictPort: true }, logLevel: 'silent' });

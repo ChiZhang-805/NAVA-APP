@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdir,writeFile,readFile } from 'node:fs/promises';
 import { createMiyouTestDb,testUsers } from './miyou-test-db.mjs';
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/miyou';
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/miyou';
 await mkdir(out,{recursive:true});
 const {db,rpc,nearby}=await createMiyouTestDb();
 const [a,b,c]=testUsers;const checks=[];

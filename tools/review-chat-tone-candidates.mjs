@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 if(!process.argv.includes('--paid-run')) throw new Error('Explicit --paid-run required');
 const key=process.env.DEEPSEEK_API_KEY_NAVA;
 if(!key)throw new Error('DEEPSEEK_API_KEY_NAVA required; no fallback');
-const dir='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/chat-tone-candidates';
+const dir='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/chat-tone-candidates';
 const args=process.argv.slice(2).filter(x=>/^\d+$/.test(x)).map(Number);
 const queue=args.length?args:Array.from({length:12},(_,i)=>i+1);let cursor=0;
 async function worker(){while(cursor<queue.length){

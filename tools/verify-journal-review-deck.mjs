@@ -4,7 +4,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const engine=process.env.NAVA_LAYOUT_ENGINE||'chromium';
 const ratingOnly = process.argv.includes('--rating-only');
-const output=`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/journal-review-deck/${engine}`;await mkdir(output,{recursive:true});
+const output=`Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/journal-review-deck/${engine}`;await mkdir(output,{recursive:true});
 const server=await createServer({logLevel:'error',server:{host:'127.0.0.1',port:engine==='webkit'?5297:5296,strictPort:true}});await server.listen();
 const browser=await({chromium,webkit}[engine]).launch();const results=[],errors=[];
 const fixture=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{width:100%;height:100%;border:0}</style><iframe src="/journal/index.html?debug=1&category=face"></iframe><script>window.requests=[];addEventListener('load',()=>{const channel=new MessageChannel();channel.port1.onmessage=({data})=>{requests.push(data.method);channel.port1.postMessage({id:data.id,error:'Offline test fixture'});};document.querySelector('iframe').contentWindow.postMessage({type:'nava-journal-connect',initial:{category:'face',locale:'zh',records:[],settings:{'fluffy-first-guide-face':true,'fluffy-first-guide-mood':true,'fluffy-first-guide-sport':true,'fluffy-first-guide-food':true,'fluffy-first-guide-sleep':true,'fluffy-first-guide-focus':true}}},location.origin,[channel.port2]);});</script>`;

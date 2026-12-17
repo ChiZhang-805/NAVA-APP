@@ -7,11 +7,11 @@ import { createServer } from "./web-server.mjs";
 import { applyProjectPublicEnv } from "./project-env.mjs";
 
 applyProjectPublicEnv(process.cwd());
-process.env.PLAYWRIGHT_BROWSERS_PATH ||= "Q:/NAVA-Workspace/NAVA-App/Caches/ms-playwright";
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= "Q:/NAVA-Workspace/App/Caches/ms-playwright";
 const { chromium, firefox, webkit } = await import("@playwright/test");
 
 const outputArgument = process.argv.find((argument) => argument.startsWith("--output="));
-const output = outputArgument?.slice("--output=".length) || "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/skin-cross-browser-quality";
+const output = outputArgument?.slice("--output=".length) || "Q:/NAVA-Workspace/App/Build/TestRuns/skin-cross-browser-quality";
 await mkdir(output, { recursive: true });
 
 const sizes = [[360, 740], [375, 812], [390, 844], [430, 932]];
@@ -20,8 +20,7 @@ const modules = ["sleep", "exercise", "mood", "focus", "diet", "face"];
 const category = (module) => module === "exercise" ? "sport" : module === "diet" ? "food" : module;
 const engines = { chromium, firefox, webkit };
 const publicSites = [
-  { id: "sites", base: "https://nava-app-preview-cz.chizhang1031.chatgpt.site/" },
-  { id: "pages", base: "https://chizhang-805.github.io/nava-app-preview/" },
+  { id: "pages", base: "https://chizhang-805.github.io/nava-app/" },
 ];
 const messageFor = (error) => error instanceof Error ? error.message : String(error);
 const isIsolatedFirefoxRealtimeDiagnostic = (entry, engine) => engine === "firefox"

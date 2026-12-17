@@ -693,7 +693,7 @@ Continue 使用本地 Nunito 圆润字体（随附 SIL OFL），没有箭头；�
 `tools/verify-celebration-garden.mjs`（六条实际记录→保存→回顾 UI 流程）、
 `tools/verify-journal-rewards.mjs`（本地 PostgreSQL 合同）及 `apps/web-mobile/tests/completion-scenes.test.ts`。
 WebKit 分别设置 NAVA_SCENES_ENGINE / NAVA_GARDEN_ENGINE=webkit 和
-PLAYWRIGHT_BROWSERS_PATH=Q:/NAVA-Workspace/NAVA-App/Caches/playwright。证据在上述 TestRuns 目录，
+PLAYWRIGHT_BROWSERS_PATH=Q:/NAVA-Workspace/App/Caches/playwright。证据在上述 TestRuns 目录，
 React 外壳另外检查18个机型。全部是明确的本地数据夹具，不是生产账号或物理 iPhone 实测。
 
 **数据库门槛未完成：** `202609270001_journal_growth_rewards.sql` 已编写并在本地 PostgreSQL

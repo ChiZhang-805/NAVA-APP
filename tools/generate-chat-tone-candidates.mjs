@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 if (!process.argv.includes('--paid-run')) throw new Error('Explicit --paid-run required');
 const apiKey = process.env.DEEPSEEK_API_KEY_NAVA;
 if (!apiKey) throw new Error('DEEPSEEK_API_KEY_NAVA missing; no account fallback');
-const output = resolve('Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/chat-tone-candidates');
+const output = resolve('Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/chat-tone-candidates');
 await mkdir(output, { recursive: true });
 const groups = [
   ['greeting','neutral','早安、晚上回来、出门、睡前道别、间隔很久回来；自然不过度关心，不假装等待了一整天'],

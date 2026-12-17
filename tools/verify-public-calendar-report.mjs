@@ -11,12 +11,12 @@ const phoneSystem = process.argv.includes('--phone-system');
 const allPages = process.argv.includes('--all-pages') || phoneSystem;
 const email = process.env.NAVA_ACCOUNT_EMAIL, password = process.env.NAVA_ACCOUNT_PASSWORD;
 if (!email || !password) throw new Error("Use the secure launcher.");
-const output = phoneSystem ? 'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/phone-system-preview/public' : allPages ? 'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/all-pages-responsive/public' : responsive ? 'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/responsive-release' : "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/calendar-report-release";
+const output = phoneSystem ? 'Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/phone-system-preview/public' : allPages ? 'Q:/NAVA-Workspace/App/Build/TestRuns/all-pages-responsive/public' : responsive ? 'Q:/NAVA-Workspace/App/Build/TestRuns/responsive-release' : "Q:/NAVA-Workspace/App/Build/TestRuns/calendar-report-release";
 await mkdir(output, { recursive: true });
 const receipt = { passed: false, aiTested: false, results: [] };
 const browser = await chromium.launch({ headless: true });
 try {
-  for (const base of ["https://nava-app-preview-cz.chizhang1031.chatgpt.site/", "https://chizhang-805.github.io/nava-app-preview/"]) {
+  for (const base of ["https://chizhang-805.github.io/nava-app/"]) {
     const parity = [];
     {
       const assets = new URL('../dist/assets/', import.meta.url);

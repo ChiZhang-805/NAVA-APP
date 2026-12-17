@@ -3,7 +3,11 @@
 首次制定：2026-09-02；当前状态同步：2026-12-13
 状态：实施基线；所有勾选项必须有代码、自动化或真机证据，不能以界面占位代替。
 
-## Current TestFlight build — 1.0.0 (65) (2026-12-13)
+## Main release workflow (2026-12-17)
+
+Use the [main release procedure](multi-platform-repository.md#public-destination). The latest signed upload and subsequent processing check are tracked in [Actions](https://github.com/ChiZhang-805/nava-app/actions/workflows/ios-testflight.yml). Older receipts below document previous releases.
+
+## Previous TestFlight build — 1.0.0 (65) (2026-12-13)
 
 TestFlight **1.0.0 (65)** built from verified commit `a8ec966087a870d512f0766c97633fe5a2d2ad2b` on `release/testflight-cloud-20261109-auth` (including P0-3B 6×10 daily record reward UI, wardrobe 18-GLB `canonical-cat.jpg` fur-atlas alignment, and canonical GitHub Pages compliance templates).
 - Xcode 26.3 unsigned validation run `49013730926` passed both iPhone 15 Pro Max and iPhone SE (3rd generation) software-keyboard XCTest suites.
@@ -56,7 +60,7 @@ TestFlight 1.0.0（54）使用提交 `ffa6be05e2f41a5ff3e0a51ff035aa1fd651daea`�
 2026-11-22 09:55:24 返回 `UPLOAD SUCCEEDED with no errors, 1 warning`，Delivery UUID
 为 `67f335b0-4502-4677-99ec-d90138b47c70`。提示为从 2027 年 4 月起需要 iOS 27 SDK。
 签名构建 artifact `14733889542` 名为 `nava-ios-1.0.0-54`。回执见
-`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/release-54/testflight-upload-receipt.txt`。
+`Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/release-54/testflight-upload-receipt.txt`。
 Apple 处理后测试组的可安装状态待核实。
 
 ### 较早的构建记录
@@ -64,7 +68,7 @@ Apple 处理后测试组的可安装状态待核实。
 GitHub `testflight` environment 的7项签名/上传 secrets 已配置，不应要求用户重新创建
 证书、私钥、App ID 或 API Key。1.0.0(47) 的上传任务为 Actions43484367053；
 Apple于北京时间2026-11-14 02:50返回`UPLOAD SUCCEEDED with no errors`。
-历史回执保存在`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/auth-keyboard/testflight-upload-receipt.txt`。
+历史回执保存在`Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/auth-keyboard/testflight-upload-receipt.txt`。
 
 本次用户授权将认证布局、腾讯文档反馈和“瓦咪儿”标题/透明小猫头像同步到TestFlight。
 最终源码`64f8de913b3db9e6628b2787bed92036c24b574d`的原生Actions44703199201通过：
@@ -77,7 +81,7 @@ iPhone 15 Pro Max和iPhone SE均完成实际iOS软件键盘、系统相册/文�
 均成功，Apple于北京时间2026-11-20 17:10返回`UPLOAD SUCCEEDED with no errors, 1 warning`。
 唯一提示为2027年4月起需iOS27 SDK；本次Xcode26.3/iOS26.2 SDK构建已被接收。
 Delivery UUID为08fd9034-6992-49c9-96f2-58378776b067；回执位于
-`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/keyboard-shortcuts/testflight-upload-receipt.txt`。
+`Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/keyboard-shortcuts/testflight-upload-receipt.txt`。
 签名构建artifact14615304423名为nava-ios-1.0.0-48，云端保留到2026-11-27；
 当前交接保留最终源码、浏览器/原生证据和Sites404导致的网页发布阻塞。
 Apple后续处理和测试组可安装状态需单独核实；未提交App Store正式审核，不能把无签名验证

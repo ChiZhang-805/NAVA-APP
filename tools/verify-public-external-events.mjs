@@ -20,7 +20,7 @@ const snapshot = async () => {
 const before = await snapshot();
 const browser = await chromium.launch({ headless: true });
 try {
-  for (const site of ["https://nava-app-preview-cz.chizhang1031.chatgpt.site/", "https://chizhang-805.github.io/nava-app-preview/"]) {
+  for (const site of ["https://chizhang-805.github.io/nava-app/"]) {
     const context = await browser.newContext({ locale: "zh-CN", viewport: { width: 1365, height: 1000 } });
     try {
       const page = await context.newPage();

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 // Explicitly scoped deployment: never apply other pending migrations or seed accounts.
 const project = 'wxteapvwagvhhtrjrbim';
 const version = '202612080001', name = 'record_observations';
-const output = 'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/record-integration/database';
+const output = 'Q:/NAVA-Workspace/App/Build/TestRuns/record-integration/database';
 await mkdir(output, { recursive: true });
 assert.equal((await readFile('backend/supabase/.temp/project-ref', 'utf8')).trim(), project);
 const sql = (await readFile(`backend/supabase/migrations/${version}_${name}.sql`, 'utf8')).replace(/\r\n/g, '\n');

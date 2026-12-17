@@ -8,7 +8,7 @@ import { applyProjectPublicEnv } from './project-env.mjs';
 
 applyProjectPublicEnv(process.cwd());
 const sourceRevision = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8' }).trim();
-const output = `Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/health-meal-front/${sourceRevision}`;
+const output = `Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/health-meal-front/${sourceRevision}`;
 await mkdir(output, { recursive: true });
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();

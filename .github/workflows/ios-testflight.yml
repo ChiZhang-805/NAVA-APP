@@ -1,19 +1,17 @@
 name: iOS TestFlight
 
 on:
-  push:
-    branches:
-      - "release/testflight-cloud-*"
   workflow_dispatch:
     inputs:
       mode:
-        description: "Unsigned validation or signed TestFlight upload"
+        description: "Validate, validate and upload, or check an existing build number"
         required: true
         type: choice
         default: validate
         options:
           - validate
           - upload
+          - status
       marketing_version:
         description: "App marketing version (three numeric components)"
         required: true
@@ -37,7 +35,7 @@ defaults:
 jobs:
   validate:
     name: iOS validation (${{ matrix.device }})
-    if: github.event_name == 'push' || inputs.mode == 'validate'
+    if: github.ref == 'refs/heads/main' && inputs.mode != 'status'
     strategy:
       fail-fast: false
       matrix:
@@ -104,7 +102,8 @@ jobs:
 
   upload:
     name: Signed archive and TestFlight upload
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'upload'
+    needs: validate
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'upload'
     runs-on: macos-15-intel
     timeout-minutes: 90
     environment: testflight
@@ -127,6 +126,13 @@ jobs:
           fi
           sudo xcode-select --switch "${XCODE_APP}/Contents/Developer"
           xcodebuild -version
+
+      - name: Check web release and current main before signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          node tools/verify-published-web.mjs
 
       - name: Validate required signing inputs
         env:
@@ -235,3 +241,26 @@ jobs:
           if [[ -n "${KEYCHAIN_PATH}" ]]; then
             security delete-keychain "${KEYCHAIN_PATH}" || true
           fi
+
+  confirm:
+    name: Check processing in App Store Connect
+    needs: upload
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.upload.result == 'success' || (inputs.mode == 'status' && inputs.build_number != ''))
+    environment: testflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm Apple processed the requested build
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          NAVA_IOS_BUNDLE_ID: ${{ vars.NAVA_IOS_BUNDLE_ID }}
+          NAVA_IOS_VERSION: ${{ inputs.marketing_version }}
+          NAVA_IOS_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+        run: node tools/verify-testflight-build.mjs

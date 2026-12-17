@@ -11,7 +11,7 @@ const { MeshoptEncoder, MeshoptDecoder } = require('meshoptimizer');
 const sharp = require('sharp');
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
-const root='Q:/NAVA-Workspace/NAVA-App/Build/Assets/Mascot/wardrobe-v3';
+const root='Q:/NAVA-Workspace/App/Build/Assets/Mascot/wardrobe-v3';
 const manifest=JSON.parse(await readFile(new URL('./wardrobe-production.json',import.meta.url),'utf8'));
 const slugs=process.argv.slice(2).length?process.argv.slice(2):['base',...manifest.items.map(x=>x.slug)];
 const out=path.join(root,'runtime-v1');await mkdir(out,{recursive:true});

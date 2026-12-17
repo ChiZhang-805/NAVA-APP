@@ -6,7 +6,7 @@ import { createServer } from './web-server.mjs';
 import { applyProjectPublicEnv } from './project-env.mjs';
 import { createMiyouTestDb,testUsers } from './miyou-test-db.mjs';
 applyProjectPublicEnv(process.cwd());
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/miyou';await mkdir(out,{recursive:true});
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/miyou';await mkdir(out,{recursive:true});
 const {db,rpc}=await createMiyouTestDb();
 const a='00000000-0000-4000-8000-000000000001',b=testUsers[1];
 await db.query('insert into auth.users(id) values($1)',[a]);

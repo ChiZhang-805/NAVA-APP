@@ -6,7 +6,7 @@ import { applyProjectPublicEnv } from "./project-env.mjs";
 
 const root = process.cwd();
 const engine = process.argv.includes("--webkit") ? "webkit" : "chromium";
-const outputDir = `Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/notification-articles/${engine}`;
+const outputDir = `Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/notification-articles/${engine}`;
 const port = 5201;
 const viewports = [
   { name: "360x740", width: 360, height: 740 },

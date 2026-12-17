@@ -11,9 +11,9 @@ import { applyProjectPublicEnv } from "./project-env.mjs";
 applyProjectPublicEnv(process.cwd());
 
 const outputArgument = process.argv.find((argument) => argument.startsWith("--output="));
-const expectedRelease = process.env.NAVA_RELEASE || "v223";
-const expectedSourceCommit = process.env.NAVA_RELEASE_COMMIT || "adecb7867448d1f93677f98c590ad340da343e7c";
-const output = outputArgument?.slice("--output=".length) || `Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/skin-${expectedRelease}-regression`;
+const expectedSourceCommit = process.env.NAVA_RELEASE_COMMIT || (await import("node:child_process")).execFileSync("git", ["rev-parse", "HEAD"], { cwd: import.meta.dirname, encoding: "utf8" }).trim();
+const expectedRelease = process.env.NAVA_RELEASE || expectedSourceCommit.slice(0, 10);
+const output = outputArgument?.slice("--output=".length) || `Q:/NAVA-Workspace/App/Build/TestRuns/skin-${expectedRelease}-regression`;
 await mkdir(output, { recursive: true });
 
 const sizes = [[360, 740], [375, 812], [390, 844], [430, 932]];
@@ -21,8 +21,7 @@ const skins = ["violet-dusk", "sky-ripple"];
 const modules = ["sleep", "exercise", "mood", "focus", "diet", "face"];
 const category = (module) => module === "exercise" ? "sport" : module === "diet" ? "food" : module;
 const publicSites = [
-  { id: "sites", base: "https://nava-app-preview-cz.chizhang1031.chatgpt.site/", journal: "journal/" },
-  { id: "pages", base: "https://chizhang-805.github.io/nava-app-preview/", journal: "journal/" },
+  { id: "pages", base: "https://chizhang-805.github.io/nava-app/", journal: "journal/" },
 ];
 const skinAssetVersion = "20261009-skins-figma-layers-v5";
 const forbiddenHardStops = [
@@ -262,7 +261,6 @@ try {
   const hostCssName = builtAssets.find((name) => /^index-[\w-]+\.css$/u.test(name));
   if (!hostCssName) throw new Error("local production build is missing its active host stylesheet");
   const builtHostCss = await readFile(new URL(`../dist/assets/${hostCssName}`, import.meta.url));
-  const builtHostCssText = builtHostCss.toString("utf8");
 
   for (const site of publicSites) {
     const assets = newResult({ scope: "deployed-assets", target: site.id, site: site.id, base: site.base });
@@ -282,9 +280,7 @@ try {
           if (!response.ok) throw new Error(`active stylesheet HTTP ${response.status}`);
           deployedHostCss = await response.text();
         }
-        const matches = site.id === "sites"
-          ? rootHtml.includes(builtHostCssText)
-          : sha256(Buffer.from(deployedHostCss)) === sha256(builtHostCss);
+        const matches = sha256(Buffer.from(deployedHostCss)) === sha256(builtHostCss);
         if (!matches) throw new Error("active host stylesheet differs from local production build");
         return { localFile: hostCssName, sha256: sha256(builtHostCss), delivery: hostCssHref ? "linked" : "inline" };
       });
@@ -334,9 +330,8 @@ try {
           const response = await fetch(new URL("source.json", site.base), { cache: "no-store", signal: AbortSignal.timeout(30000) });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const source = await response.json();
-          if (source.release !== expectedRelease) throw new Error(`release=${source.release}`);
           if (source.sourceCommit !== expectedSourceCommit) throw new Error(`sourceCommit=${source.sourceCommit}`);
-          return { release: source.release, sourceCommit: source.sourceCommit };
+          return { workflowRun: source.workflowRun, sourceCommit: source.sourceCommit };
         });
       }
     } catch (error) {

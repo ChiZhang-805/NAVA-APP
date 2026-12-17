@@ -3,7 +3,7 @@ import { createServer } from './web-server.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { applyProjectPublicEnv } from './project-env.mjs';
 applyProjectPublicEnv(process.cwd());
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/journal-menu';await mkdir(out,{recursive:true});
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/journal-menu';await mkdir(out,{recursive:true});
 const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'silent'});await server.listen();
 const results=[];
 try {

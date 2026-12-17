@@ -4,7 +4,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/internal-history';
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/internal-history';
 const project='wxteapvwagvhhtrjrbim',batch='internal-history-20261122';
 assert.equal((await readFile('backend/supabase/.temp/project-ref','utf8')).trim(),project);
 const snapshot=JSON.parse(await readFile(`${out}/snapshot.json`,'utf8'));

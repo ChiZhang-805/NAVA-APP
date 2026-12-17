@@ -495,7 +495,7 @@
     }
   ],
   "evidenceProtocol": {
-    "directory": "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/platform-parity",
+    "directory": "Q:/NAVA-Workspace/App/Build/TestRuns/platform-parity",
     "requiredMetadata": [
       "sourceCommit",
       "platform",

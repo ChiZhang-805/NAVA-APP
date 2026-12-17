@@ -54,24 +54,21 @@ authentication and the canonical Supabase project. Copy
 `apps/web-mobile/.env.example` to the appropriate untracked local environment
 file; never commit service-role or model-provider secrets.
 
-## Public Web release
+## Releases from main
 
-On 2026-12-12 the owner retired ChatGPT Sites. GitHub Pages is the sole
-canonical public Web release, built from a clean pushed source SHA:
+`ChiZhang-805/nava-app` owns both distribution pipelines. Keep local `main`
+fast-forwarded to `origin/main`. Submit short-lived branches to main. Generated
+files remain outside source control.
 
-- GitHub Pages: <https://chizhang-805.github.io/nava-app-preview/>
-
-`.github/workflows/web-canonical.yml` builds the deploy-ready Pages artifact
-through `npm run build:review` and writes `source.json` provenance containing
-the source repository, exact commit, ref, workflow run, and generation time.
-
-GitHub Pages continues to use the generated public repository
-`ChiZhang-805/nava-app-preview`; it is never a development source. CI
-publication to that repository is manual-dispatch via `workflow_dispatch` and
-requires the cross-repository secret `NAVA_PREVIEW_REPOSITORY_TOKEN` (or an
-authorized local one-way overlay push from `nava-app` to `nava-app-preview`).
-Verify the public URL, real login gate, and `source.json` commit after every
-authorized release.
+- Each push to main deploys the [Web app](https://chizhang-805.github.io/nava-app/)
+  through GitHub Pages Actions. Check [source.json](https://chizhang-805.github.io/nava-app/source.json)
+  and `npm run release:web:verify -- <full-sha>` before distributing.
+- Run [iOS TestFlight](https://github.com/ChiZhang-805/nava-app/actions/workflows/ios-testflight.yml)
+  on main with `upload` after release approval. Both simulators, current main
+  and the live Web SHA must pass first. Use `status` with the existing build
+  number to recheck Apple processing without uploading a second binary.
+- See [release and rollback](docs/multi-platform-repository.md#public-destination).
+  Supabase deployments remain independent.
 
 ## Apple platforms
 

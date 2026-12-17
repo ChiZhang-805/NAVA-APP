@@ -5,7 +5,7 @@ import { createServer } from "./web-server.mjs";
 import { applyProjectPublicEnv } from "./project-env.mjs";
 
 applyProjectPublicEnv(process.cwd());
-const output = "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/workspace-runs/advanced-profile-readability";
+const output = "Q:/NAVA-Workspace/App/Build/TestRuns/workspace-runs/advanced-profile-readability";
 const sizes = [[360, 740], [375, 812], [390, 844], [430, 932]];
 await mkdir(output, { recursive: true });
 const report = { passed: false, results: [] };

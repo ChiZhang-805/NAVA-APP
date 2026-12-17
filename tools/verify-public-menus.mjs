@@ -6,12 +6,12 @@ import path from "node:path";
 import { chromium, expect } from "@playwright/test";
 const email = process.env.NAVA_ACCOUNT_EMAIL, password = process.env.NAVA_ACCOUNT_PASSWORD;
 if (!email || !password) throw new Error("Use the secure launcher.");
-const output = "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/workspace-runs/menus-locale/public";
+const output = "Q:/NAVA-Workspace/App/Build/TestRuns/workspace-runs/menus-locale/public";
 await mkdir(output, { recursive: true });
 const receipt = { passed: false, nativePermissionTested: false, aiTested: false, results: [] };
 const browser = await chromium.launch({ headless: true });
 try {
-  for (const base of ["https://nava-app-preview-cz.chizhang1031.chatgpt.site/", "https://chizhang-805.github.io/nava-app-preview/"]) {
+  for (const base of ["https://chizhang-805.github.io/nava-app/"]) {
     const context = await browser.newContext({ locale: "en-US", viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
     try {
       const page = await context.newPage(); page.setDefaultTimeout(30000);

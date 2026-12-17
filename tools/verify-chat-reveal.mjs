@@ -4,7 +4,7 @@ import { chromium, webkit, expect } from '@playwright/test';
 import { createServer } from './web-server.mjs';
 import { applyProjectPublicEnv } from './project-env.mjs';
 
-const output='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/wardrobe-feedback/chat-reveal';
+const output='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/wardrobe-feedback/chat-reveal';
 await mkdir(output,{recursive:true});applyProjectPublicEnv(process.cwd());
 const server=await createServer({server:{host:'127.0.0.1',port:5315,strictPort:true},logLevel:'silent'});await server.listen();
 const report={passed:false,scope:'Real AIScreen in Chromium/WebKit with a controlled, fully persisted reply fixture; no model-quality or native-iOS claim.',results:[],errors:[]};

@@ -8,7 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const project = "wxteapvwagvhhtrjrbim";
 const batch = "account-history-extension-20261127-v1";
-const out = "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/account-history-extension-20261127";
+const out = "Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/account-history-extension-20261127";
 const historyStart = "2026-11-04";
 const sourceDates = ["2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21"];
 const targetDates = ["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26"];
@@ -59,7 +59,7 @@ async function templateUserId() {
   }
   // A previous authorized secure lookup marked exactly one template account.
   // Reuse only its UUID, then verify it still exists; no email is read or shown.
-  const prior = JSON.parse(await readFile("Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/internal-history/snapshot.json", "utf8"));
+  const prior = JSON.parse(await readFile("Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/internal-history/snapshot.json", "utf8"));
   const marked = prior.users.filter((user) => user.template);
   assert.equal(marked.length, 1, "NAVA_TEMPLATE_EMAIL is unavailable and the prior secure marker is ambiguous");
   const verified = await supabase.auth.admin.getUserById(marked[0].id);

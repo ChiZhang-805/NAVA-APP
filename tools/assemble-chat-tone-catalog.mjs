@@ -1,5 +1,5 @@
 import {readFile,writeFile} from 'node:fs/promises';
-const dir='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/chat-tone-candidates';
+const dir='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/chat-tone-candidates';
 // Editorial allowlist: rejected candidates included invented weather/actions,
 // medical reassurance, mind-reading and repetitive advice. Count is not a gate.
 const keep=[

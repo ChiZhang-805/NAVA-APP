@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium,webkit,expect} from '@playwright/test';
 import {createServer} from './web-server.mjs';
-const output='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/chat-stickers';
+const output='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/chat-stickers';
 await mkdir(output,{recursive:true});
 const html=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui;background:#d9eff7;color:#25345a}.phone-frame{height:100dvh;position:relative;overflow:hidden}#open{margin:40px;font:inherit;padding:12px}#chosen{position:absolute;top:130px;left:30px}</style></head><body><div id="root"></div><script type="module">
 import React from 'react';import{createRoot}from'react-dom/client';import{LocaleProvider}from'/src/i18n.tsx';import Picker from'/src/components/ChatStickerPicker.tsx';import{encodeChatSticker}from'/src/services/chatStickers.ts';

@@ -5,7 +5,7 @@ import { createServer } from './web-server.mjs';
 import { applyProjectPublicEnv } from './project-env.mjs';
 
 applyProjectPublicEnv(process.cwd());
-const output='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/home-navigation-insets';
+const output='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/home-navigation-insets';
 await mkdir(output,{recursive:true});
 const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'silent'});
 await server.listen();

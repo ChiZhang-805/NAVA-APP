@@ -2,7 +2,7 @@ import {chromium,webkit,expect} from '@playwright/test';
 import {createServer} from './web-server.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const engine=process.env.NAVA_LAYOUT_ENGINE||'chromium',output=`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/journal-tone/${engine}`;await mkdir(output,{recursive:true});
+const engine=process.env.NAVA_LAYOUT_ENGINE||'chromium',output=`Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/journal-tone/${engine}`;await mkdir(output,{recursive:true});
 const server=await createServer({logLevel:'error',server:{host:'127.0.0.1',port:engine==='webkit'?5299:5298,strictPort:true}});await server.listen();const browser=await({chromium,webkit}[engine]).launch();const results=[],errors=[];
 const fixture=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{width:100%;height:100%;border:0}</style><iframe src="/journal/index.html?debug=1&category=focus"></iframe><script>window.requests=[];window.pendingTasks=[];addEventListener('load',()=>{const channel=new MessageChannel();window.reply=(id,error)=>channel.port1.postMessage({id,error,result:{}});channel.port1.onmessage=({data})=>{requests.push(data);if(data.method==='settings'&&data.payload?.key==='fluffy-six-tasks-v1'){pendingTasks.push(data.id);return;}channel.port1.postMessage({id:data.id,result:data.method==='ai'?{choices:[{message:{content:'我在呢。'},finish_reason:'stop'}]}:{}});};document.querySelector('iframe').contentWindow.postMessage({type:'nava-journal-connect',initial:{category:'focus',locale:'zh',records:[],settings:{'fluffy-first-guide-focus':true}}},location.origin,[channel.port2]);});</script>`;
 try{

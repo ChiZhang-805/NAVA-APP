@@ -136,7 +136,7 @@ node --test tests/cross-platform/feature-parity.test.mjs
 Windows 子进程隔离受限时可以使用 `--test-isolation=none`；不改变测试断言。
 
 视觉检查按 JSON 中每个组件的 `baselineCommand` 复现，截图保存至
-`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/platform-parity`。每份证据记录源码 SHA、
+`Q:/NAVA-Workspace/App/Build/TestRuns/platform-parity`。每份证据记录源码 SHA、
 平台/运行时、SDK、真机或模拟器、逻辑视口、像素比例、系统字体比例、安全区、语言、皮肤、
 页面状态、夹具及图片哈希。只使用明确的本地测试夹具，不能把生产私人健康记录当截图素材。
 

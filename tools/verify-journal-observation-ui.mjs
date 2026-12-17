@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 const engine=process.argv[2]||process.env.NAVA_LAYOUT_ENGINE||'chromium';
 const quick=process.argv.includes('--quick');
-const output=`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/record-fields/${engine}${quick?'-quick':''}`;
+const output=`Q:/NAVA-Workspace/App/Build/TestRuns/record-fields/${engine}${quick?'-quick':''}`;
 await mkdir(output,{recursive:true});
 const server=await createServer({logLevel:'error',server:{host:'127.0.0.1',port:engine==='webkit'?5383:5382,strictPort:true}});
 await server.listen();

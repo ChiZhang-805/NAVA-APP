@@ -42,7 +42,7 @@ try {
     return
   }
   if ($Check -eq "RemindersRelease") {
-    foreach ($siteUrl in @("https://nava-app-preview-cz.chizhang1031.chatgpt.site/", "https://chizhang-805.github.io/nava-app-preview/")) {
+    foreach ($siteUrl in @("https://chizhang-805.github.io/nava-app/")) {
       $env:NAVA_REMINDER_UI_URL = $siteUrl
       & node tools/verify-reminder-account.mjs
       if ($LASTEXITCODE -ne 0) { throw "Public reminder acceptance failed; stop before making further preference changes." }
@@ -70,7 +70,7 @@ try {
   $scriptPath = if ($Check -eq "TodoExtraction") { "tools/verify-todo-extraction.mjs" } elseif ($Check -eq "PriorityAdvice") { "tools/verify-priority-advice.mjs" } elseif ($Check -eq "TaskQuadrants") { "tools/verify-task-quadrants.mjs" } elseif ($Check -eq "PublicQuadrants") { "tools/verify-public-task-quadrants.mjs" } elseif ($Check -eq "FocusEncouragement") { "tools/verify-focus-encouragement.mjs" } else { "tools/verify-public-ai-login.mjs" }
   if ($Check -eq "FocusRelease") {
     $failedSites = 0
-    foreach ($siteUrl in @("https://nava-app-preview-cz.chizhang1031.chatgpt.site/", "https://chizhang-805.github.io/nava-app-preview/")) {
+    foreach ($siteUrl in @("https://chizhang-805.github.io/nava-app/")) {
       $env:NAVA_FOCUS_UI_URL = $siteUrl
       Write-Host "Focus release acceptance: $siteUrl"
       & node tools/verify-focus-encouragement.mjs

@@ -2,57 +2,16 @@ name: Canonical Web Build
 
 on:
   pull_request:
-    paths:
-      - ".github/workflows/web-canonical.yml"
-      - "apps/web-mobile/**"
-      - "brand/**"
-      - "contracts/**"
-      - "tools/project-env.mjs"
-      - "tools/run-vite-with-project-env.mjs"
-      - "tools/prepare-github-pages.mjs"
-      - "tools/verify-production-auth.mjs"
-      - "tools/web-server.mjs"
-      - "tests/cross-platform/**"
-      - "apps/ios/App/App/Assets.xcassets/**"
-      - "package.json"
-      - "package-lock.json"
-      - "vite.config.ts"
-      - "tsconfig.json"
-      - "backend/supabase/functions/_shared/**"
   push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/web-canonical.yml"
-      - "apps/web-mobile/**"
-      - "brand/**"
-      - "contracts/**"
-      - "tools/project-env.mjs"
-      - "tools/run-vite-with-project-env.mjs"
-      - "tools/prepare-github-pages.mjs"
-      - "tools/verify-production-auth.mjs"
-      - "tools/web-server.mjs"
-      - "tests/cross-platform/**"
-      - "apps/ios/App/App/Assets.xcassets/**"
-      - "package.json"
-      - "package-lock.json"
-      - "vite.config.ts"
-      - "tsconfig.json"
-      - "backend/supabase/functions/_shared/**"
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      publish_github_pages_preview:
-        description: Publish the generated Pages artifact to the existing nava-app-preview repository
-        required: true
-        default: true
-        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
   group: canonical-web-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -75,6 +34,9 @@ jobs:
       - name: Verify cross-platform contracts and real tool resolution
         run: npm run platforms:verify
 
+      - name: Check release and public sharing contracts
+        run: npm run release:test
+
       - name: Build the GitHub Pages artifact from the exact source SHA
         run: npm run build:review
 
@@ -85,73 +47,44 @@ jobs:
           SOURCE_REF: ${{ github.ref }}
           SOURCE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          node -e 'const fs=require("node:fs"); const payload={sourceRepository:process.env.SOURCE_REPOSITORY,sourceCommit:process.env.SOURCE_SHA,sourceRef:process.env.SOURCE_REF,workflowRun:process.env.SOURCE_RUN,generatedAt:new Date().toISOString()}; fs.writeFileSync("dist/source.json", JSON.stringify(payload,null,2)+"\n");'
+          node -e 'const fs=require("node:fs"); const payload={sourceRepository:process.env.SOURCE_REPOSITORY,sourceCommit:process.env.SOURCE_SHA,sourceRef:process.env.SOURCE_REF,workflowRun:process.env.SOURCE_RUN,indexSha256:require("node:crypto").createHash("sha256").update(fs.readFileSync("dist/index.html")).digest("hex"),generatedAt:new Date().toISOString()}; fs.writeFileSync("dist/source.json", JSON.stringify(payload,null,2)+"\n");'
           test -f dist/index.html
           test -f dist/404.html
           test -f dist/.nojekyll
-          mkdir -p artifacts/web-ci/pages
-          cp -a dist/. artifacts/web-ci/pages/
 
       - name: Verify the public authentication contract
         run: npm run auth:verify:production
 
-      - name: Preserve the deploy-ready Pages artifact
-        uses: actions/upload-artifact@v4
+      - name: Package the tested site for this repository
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
-          name: nava-web-pages-${{ github.sha }}
-          path: artifacts/web-ci/pages/
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 14
+          path: dist
+          retention-days: 7
 
-  publish-github-pages-preview:
-    name: Publish the GitHub Pages site
+  publish:
+    name: Publish and verify the main site
     needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_github_pages_preview
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
-      name: github-pages-preview
-      url: https://chizhang-805.github.io/nava-app-preview/
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Require the cross-repository publishing credential
-        env:
-          PREVIEW_TOKEN: ${{ secrets.NAVA_PREVIEW_REPOSITORY_TOKEN }}
-        run: |
-          if [[ -z "${PREVIEW_TOKEN}" ]]; then
-            echo "NAVA_PREVIEW_REPOSITORY_TOKEN is required to update ChiZhang-805/nava-app-preview." >&2
-            echo "The canonical artifact remains available on the build job; no publication was claimed." >&2
-            exit 1
-          fi
-
-      - name: Check out the existing generated preview repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          repository: ChiZhang-805/nava-app-preview
-          token: ${{ secrets.NAVA_PREVIEW_REPOSITORY_TOKEN }}
-          path: preview-repository
-
-      - name: Download the exact Pages artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: nava-web-pages-${{ github.sha }}
-          path: preview-artifact
-
-      - name: Overlay the generated artifact without deleting the preview repository
+          persist-credentials: false
+      - name: Refuse a superseded release
         env:
-          SOURCE_SHA: ${{ github.sha }}
-          SOURCE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          cp -a preview-artifact/. preview-repository/
-          cd preview-repository
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "Preview repository already contains source ${SOURCE_SHA}."
-            exit 0
-          fi
-          git commit -m "deploy: canonical web ${SOURCE_SHA}"
-          git push
-          echo "Published ${SOURCE_SHA} from ${SOURCE_RUN}."
-
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Deploy this run's artifact
+        id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Verify the live SHA, document digest and entry resources
+        run: node tools/verify-published-web.mjs

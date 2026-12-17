@@ -41,5 +41,5 @@ for(const kind of ['breakfast','lunch','dinner','exercise','record','pet_food'])
  assert.equal((await reserve(j)).rows[0].ok,kind!=='pet_food');
 }
 });
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/health-agent';await mkdir(out,{recursive:true});await writeFile(`${out}/db-checks.json`,JSON.stringify({checks,productionAccountsCreated:0},null,2));console.log(JSON.stringify({checks:checks.length,passed:true}));
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/health-agent';await mkdir(out,{recursive:true});await writeFile(`${out}/db-checks.json`,JSON.stringify({checks,productionAccountsCreated:0},null,2));console.log(JSON.stringify({checks:checks.length,passed:true}));
 } finally {await db.close();}

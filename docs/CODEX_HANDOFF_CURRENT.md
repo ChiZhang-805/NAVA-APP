@@ -1,5 +1,20 @@
 # NAVA 当前完整交接（新任务唯一入口）
 
+## Main release workflow (2026-12-17)
+
+- Use `Q:\NAVA-Workspace\App\nava-app`, `origin/main`. References below to
+  release branches, Sites, old drive paths and dual publishing are historical.
+- The [Web workflow](../.github/workflows/web-canonical.yml) deploys directly
+  to [Pages](https://chizhang-805.github.io/nava-app/) and verifies source.json,
+  the exact commit, index digest and public resources. PRs cannot publish.
+- [TestFlight](../.github/workflows/ios-testflight.yml) uses main and a separate
+  release decision. Verify both iPhone jobs, signing, upload, and Apple
+  processing. See the [runbook](multi-platform-repository.md#public-destination).
+  No database changes or account migration are part of this switch.
+- The old Pages mirror is retained for history and legacy links. Do not
+  publish another build there. Keep private recovery evidence outside Git.
+- Verify live versions at the links above. The sections below are prior handoffs.
+
 ## Multi-iPhone adaptive architecture, local UI design plugin & Apple Liquid Glass / hit-target refinement (2026-12-14)
 
 - **Multi-iPhone catalog, unified safe areas & desktop switcher (`iphonePreviewDevices.ts`, `DesktopDevicePreviewChrome.tsx`, `global.css`, `product-ui.css`, `app-skins.css`, `detail-sheets.css`)**:

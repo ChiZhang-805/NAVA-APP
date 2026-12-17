@@ -5,7 +5,7 @@ import { createServer } from "./web-server.mjs";
 import { applyProjectPublicEnv } from "./project-env.mjs";
 
 const root = process.cwd();
-const outputDir = "Q:\\NAVA-Workspace\\NAVA-App\\Build\\TestRuns\\workspace-runs\\home-companion-bubble-20261126";
+const outputDir = "Q:\\NAVA-Workspace\\App\\Build\\TestRuns\\workspace-runs\\home-companion-bubble-20261126";
 const port = 5202;
 const viewports = [
   { name: "360x740", width: 360, height: 740 },

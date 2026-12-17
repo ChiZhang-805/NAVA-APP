@@ -5,7 +5,7 @@ import { createServer } from './web-server.mjs';
 import { applyProjectPublicEnv } from './project-env.mjs';
 
 applyProjectPublicEnv(process.cwd());
-const output = 'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/record-integration/clinical-ui';
+const output = 'Q:/NAVA-Workspace/App/Build/TestRuns/record-integration/clinical-ui';
 await mkdir(output, { recursive: true });
 const user = 'a0000000-0000-4000-8000-000000000001';
 const report = { passed: false, boundary: 'Browser with mocked HTTP; production SQL is verified separately', cases: [] };

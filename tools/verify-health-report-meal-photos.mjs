@@ -10,7 +10,7 @@ import { createServer } from "./web-server.mjs";
 process.env.VITE_SUPABASE_URL = "https://nava-media-test.invalid";
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = "fixture-public-key";
 const port = Number(process.env.MEAL_PHOTO_TEST_PORT || 5347);
-const out = process.env.MEAL_PHOTO_TEST_OUTPUT || "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/health-report-meal-photos";
+const out = process.env.MEAL_PHOTO_TEST_OUTPUT || "Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/health-report-meal-photos";
 const availableScenarios = ['shared','long','sign-failure','image-failure','stale','generated','pending'];
 const scenarios = process.env.MEAL_PHOTO_TEST_SCENARIOS?.split(',').map(value=>value.trim()).filter(Boolean) || availableScenarios;
 assert.ok(scenarios.length && scenarios.every(value=>availableScenarios.includes(value)), 'Unknown meal-photo scenario filter');

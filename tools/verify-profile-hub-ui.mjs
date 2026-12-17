@@ -5,7 +5,7 @@ import { createServer } from "./web-server.mjs";
 import { applyProjectPublicEnv } from "./project-env.mjs";
 
 applyProjectPublicEnv(process.cwd());
-const output = "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/workspace-runs/profile-hub";
+const output = "Q:/NAVA-Workspace/App/Build/TestRuns/workspace-runs/profile-hub";
 await mkdir(output, { recursive: true });
 const report = { startedAt: new Date().toISOString(), passed: false, results: [], errors: [] };
 const server = await createServer({ server: { host: "127.0.0.1", port: 5253, strictPort: true }, logLevel: "silent" });

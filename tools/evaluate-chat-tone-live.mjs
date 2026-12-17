@@ -17,7 +17,7 @@ const model = 'deepseek-flash';
 const maxCalls = 30;
 let calls = 0;
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
-const output = resolve('Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/chat-tone-live-eval', runId);
+const output = resolve('Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/chat-tone-live-eval', runId);
 await mkdir(output, { recursive: true });
 const cases = [
   { id: 'crush', message: '啊啊啊啊我和crush在一起了！！他刚刚跟我表白了！' },

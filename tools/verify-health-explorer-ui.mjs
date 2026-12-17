@@ -6,7 +6,7 @@ import { applyProjectPublicEnv } from './project-env.mjs';
 import { inspectHealthExplorer } from './health-explorer-checks.mjs';
 
 const root = process.cwd();
-const output = 'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/health-report-explorer-flip';
+const output = 'Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/health-report-explorer-flip';
 const version = 'centered-empty-state';
 applyProjectPublicEnv(root);
 await mkdir(output, { recursive: true });

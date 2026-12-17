@@ -8,7 +8,7 @@ import { createMiyouTestDb, testUsers } from './miyou-test-db.mjs';
 applyProjectPublicEnv(process.cwd());
 const { db, rpc, nearby } = await createMiyouTestDb();
 const [a,b] = testUsers;
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/miyou-nearby';
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/miyou-nearby';
 await mkdir(out,{recursive:true});
 await rpc(a,'join',{name:'我的咪友'});
 await rpc(b,'join',{name:'附近的朋友'});

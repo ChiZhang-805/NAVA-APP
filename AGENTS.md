@@ -1,14 +1,13 @@
 # NAVA repository operating rules
 
-These instructions apply to every file under `Q:\NAVA-Workspace\NAVA-App\nava-app`.
+These instructions apply to every file under `Q:\NAVA-Workspace\App\nava-app`.
 They complement the workspace rules in the parent environment.
 
 ## Source of truth
 
-- `Q:\NAVA-Workspace\NAVA-App\nava-app` is the only editable NAVA source repository.
-- `Q:\NAVA-Workspace\NAVA-App\nava-app-preview` is a generated, public GitHub Pages
-  deployment mirror. Never develop there and never copy its compiled files back
-  into the source repository.
+- `Q:\NAVA-Workspace\App\nava-app` is the only editable NAVA source repository.
+- `Q:\NAVA-Workspace\App\nava-app-preview` is the historical Web mirror.
+  Keep it for recovery and old links. Never deploy new builds there.
 - Platform applications are independently engineered under `apps/`: Web in
   `apps/web-mobile`, iOS in `apps/ios`, watchOS in `apps/watchos`, and the generic
   Android boundary in `apps/android`. Share contracts and brand assets;
@@ -39,7 +38,7 @@ They complement the workspace rules in the parent environment.
   provenance, or an Apple/TestFlight marketing or build number.
 - Update the current handoff and current specialist document in place. Do not
   create dated handoff copies, temporary task prompts, or one-off audit reports
-  under `docs`; Git history and `Q:\NAVA-Workspace\NAVA-App\Build\TestRuns` preserve
+  under `docs`; Git history and `Q:\NAVA-Workspace\App\Build\TestRuns` preserve
   historical evidence.
 
 ## Start-of-task safety
@@ -187,10 +186,9 @@ They complement the workspace rules in the parent environment.
 
 ## Release and public Web publication
 
-- User decision on 2026-12-12: **ChatGPT Sites is retired and no longer
-  maintained.** GitHub Pages
-  (`https://chizhang-805.github.io/nava-app-preview/` via
-  `ChiZhang-805/nava-app-preview`) is the sole canonical public Web deployment.
+- Main is the release branch for both GitHub Pages and TestFlight. Retired
+  Sites and the preview repository are not release destinations. Use the
+  [main Web site](https://chizhang-805.github.io/nava-app/).
 - Standing user authorization (updated 2026-12-12): unless the user explicitly
   says not to deploy, every user-requested APP code, page, or feature
   modification includes authorization to publish the canonical GitHub Pages site
@@ -203,12 +201,10 @@ They complement the workspace rules in the parent environment.
 - `.github/workflows/web-canonical.yml` is the canonical Web artifact builder.
   The deployable Pages artifact includes `source.json` with the exact source SHA
   and provenance; a build without endpoint verification is not a release.
-- GitHub Pages must be generated from the source repo (`npm run build:review`)
-  and copied one-way into `Q:\NAVA-Workspace\NAVA-App\nava-app-preview` (or
-  published through the CI job), including an updated `source.json`.
-- Cross-repository CI Pages publication requires
-  `NAVA_PREVIEW_REPOSITORY_TOKEN`. Missing credentials must fail explicitly while
-  preserving build artifacts; never claim publication when push did not succeed.
+- Push the verified commit to main. The Web workflow deploys its own Pages
+  artifact and checks provenance. Verify with `npm run release:web:verify -- <sha>`.
+  Use `ios-testflight.yml` on the same main SHA for approved uploads. Confirm
+  Apple processing separately from upload and tester availability.
 - GitHub billing or usage limits may prevent workflows from starting. Do not
   retry in a way that adds unapproved cost, and do not report a blocked run as
   passed.

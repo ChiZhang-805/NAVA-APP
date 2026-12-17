@@ -9,7 +9,7 @@ import { configuredServices, applyFoodObservations } from '../backend/supabase/f
 process.env.VITE_SUPABASE_URL = 'https://nava-admin-fixture.invalid';
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'fixture-public-key';
 const port = 5352;
-const output = 'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/admin-service-status';
+const output = 'Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/admin-service-status';
 const stamp = new Date().toISOString();
 const user = { id: '00000000-0000-4000-8000-000000000001', email: 'fixture@nava.invalid', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: stamp };
 const token = [Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url'), Buffer.from(JSON.stringify({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url'), Buffer.from('fixture-signature').toString('base64url')].join('.');

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const project='wxteapvwagvhhtrjrbim';
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/miyou';
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/miyou';
 const versions=['202611220001','202611220002','202611220003','202611220004'];
 const files=['202611220001_miyou_space.sql','202611220002_miyou_retention.sql','202611220003_miyou_direct_entry.sql','202611220004_miyou_nearby.sql'];
 assert.equal((await readFile('backend/supabase/.temp/project-ref','utf8')).trim(),project,'Unexpected linked project');

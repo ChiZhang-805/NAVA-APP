@@ -3,7 +3,7 @@ import { chromium, expect } from "@playwright/test";
 import { createServer } from "./web-server.mjs";
 import { applyProjectPublicEnv } from "./project-env.mjs";
 
-const output = "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/independent-reminders";
+const output = "Q:/NAVA-Workspace/App/Build/TestRuns/independent-reminders";
 await mkdir(output, { recursive: true });
 applyProjectPublicEnv(process.cwd());
 console.log("Public environment loaded; starting isolated Vite server");

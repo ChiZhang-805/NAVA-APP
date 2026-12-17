@@ -4,7 +4,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 const engine=process.env.NAVA_LAYOUT_ENGINE||'chromium';
-const output=`Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/journal-feedback/${engine}/photo-spotlight`;
+const output=`Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/journal-feedback/${engine}/photo-spotlight`;
 await mkdir(output,{recursive:true});
 const server=await createServer({logLevel:'error',server:{host:'127.0.0.1',port:5294,strictPort:true}});
 await server.listen();

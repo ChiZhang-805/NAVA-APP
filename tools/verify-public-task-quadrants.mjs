@@ -32,8 +32,7 @@ try {
   }
 
   const targets = [
-    ["sites", "https://nava-app-preview-cz.chizhang1031.chatgpt.site/"],
-    ["pages", "https://chizhang-805.github.io/nava-app-preview/"],
+    ["pages", "https://chizhang-805.github.io/nava-app/"],
   ];
   for (const [label, url] of targets) {
     const context = await browser.newContext({ locale: "zh-CN", viewport: { width: 390, height: 844 } });
@@ -55,18 +54,16 @@ try {
       await page.locator(".focus-quadrant-toggle").click();
       const first = page.getByRole("combobox", { name: `${titles[0]}的四象限` });
       const second = page.getByRole("combobox", { name: `${titles[1]}的四象限` });
-      if (label === "sites") {
-        await first.selectOption("do");
-        await second.selectOption("plan");
-        await expect(page.locator(".focus-quadrant-cell.is-do")).toContainText(titles[0]);
-        await expect(page.locator(".focus-quadrant-cell.is-plan")).toContainText(titles[1]);
-        await expect.poll(async () => {
-          const result = await client.from("tasks").select("id,important,urgent").in("id", ids);
-          if (result.error) throw result.error;
-          const byId = new Map(result.data.map((row) => [row.id, row]));
-          return JSON.stringify([[byId.get(ids[0])?.important, byId.get(ids[0])?.urgent], [byId.get(ids[1])?.important, byId.get(ids[1])?.urgent]]);
-        }, { timeout: 20_000 }).toBe(JSON.stringify([[true, true], [true, false]]));
-      }
+      await first.selectOption("do");
+      await second.selectOption("plan");
+      await expect(page.locator(".focus-quadrant-cell.is-do")).toContainText(titles[0]);
+      await expect(page.locator(".focus-quadrant-cell.is-plan")).toContainText(titles[1]);
+      await expect.poll(async () => {
+        const result = await client.from("tasks").select("id,important,urgent").in("id", ids);
+        if (result.error) throw result.error;
+        const byId = new Map(result.data.map((row) => [row.id, row]));
+        return JSON.stringify([[byId.get(ids[0])?.important, byId.get(ids[0])?.urgent], [byId.get(ids[1])?.important, byId.get(ids[1])?.urgent]]);
+      }, { timeout: 20_000 }).toBe(JSON.stringify([[true, true], [true, false]]));
       await page.reload({ waitUntil: "domcontentloaded", timeout: 30_000 });
       await expect(page.locator('[data-module-view="focus-overview"]')).toBeVisible({ timeout: 20_000 });
       if (await page.locator(".focus-quadrant-toggle").getAttribute("aria-expanded") !== "true") await page.locator(".focus-quadrant-toggle").click();

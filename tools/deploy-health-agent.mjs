@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const project='wxteapvwagvhhtrjrbim',version='202611220006',name='health_agent_notifications';
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/health-agent';
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/health-agent';
 const sql=(await readFile(`backend/supabase/migrations/${version}_${name}.sql`,'utf8')).replace(/\r\n/g,'\n');
 const checksum=createHash('md5').update(sql).digest('hex');
 assert.equal((await readFile('backend/supabase/.temp/project-ref','utf8')).trim(),project);

@@ -5,13 +5,13 @@ import { chromium, expect } from "@playwright/test";
 const email = process.env.NAVA_ACCOUNT_EMAIL, password = process.env.NAVA_ACCOUNT_PASSWORD;
 if (!email || !password) throw new Error("Use the secure launcher.");
 const desktop = process.env.NAVA_CAMERA_QA_DESKTOP === "1";
-const output = `Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/${desktop ? "desktop-simulator" : "camera-layout"}`;
+const output = `Q:/NAVA-Workspace/App/Build/TestRuns/${desktop ? "desktop-simulator" : "camera-layout"}`;
 await mkdir(output, { recursive: true });
 const receipt = { startedAt: new Date().toISOString(), passed: false, syntheticCamera: true, aiTested: false, results: [] };
 await writeFile(`${output}/public.json`, JSON.stringify(receipt));
 const browser = await chromium.launch({ headless: true, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 try {
-  for (const base of ["https://nava-app-preview-cz.chizhang1031.chatgpt.site/", "https://chizhang-805.github.io/nava-app-preview/"]) {
+  for (const base of ["https://chizhang-805.github.io/nava-app/"]) {
     const context = await browser.newContext({ locale: "zh-CN", viewport: desktop ? { width: 1365, height: 1000 } : { width: 390, height: 844 }, permissions: ["camera"], reducedMotion: "reduce" });
     try {
       await context.addInitScript(() => { window.FaceDetector = undefined; });

@@ -6,7 +6,7 @@ import {createServer} from './web-server.mjs';
 import {webkit,expect} from '@playwright/test';
 import {applyProjectPublicEnv} from './project-env.mjs';
 applyProjectPublicEnv();
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/platform-parity';await mkdir(out,{recursive:true});
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/platform-parity';await mkdir(out,{recursive:true});
 const browser=await webkit.launch(),results={};
 try{for(const mode of ['development','native']){
  const server=await createServer({mode,cacheDir:`${out}/cache/${mode}`,server:{host:'127.0.0.1',port:0},logLevel:'silent'});await server.listen();

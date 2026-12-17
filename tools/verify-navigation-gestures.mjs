@@ -7,7 +7,7 @@ import { applyProjectPublicEnv } from "./project-env.mjs";
 applyProjectPublicEnv(process.cwd());
 
 const compactOnly = process.env.NAVA_NAV_COMPACT_ONLY === "1";
-const output = `Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/navigation-gestures${compactOnly ? "/compact" : ""}`;
+const output = `Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/navigation-gestures${compactOnly ? "/compact" : ""}`;
 await mkdir(output, { recursive: true });
 const report = { passed: false, checks: [], errors: [] };
 const server = await createServer({ server: { host: "127.0.0.1", port: 0 }, logLevel: "silent" });

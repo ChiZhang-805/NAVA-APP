@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, webkit, expect } from '@playwright/test';
 import { createServer } from './web-server.mjs';
 
-const output = 'Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/wardrobe-feedback/completion-recovery';
+const output = 'Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/wardrobe-feedback/completion-recovery';
 await mkdir(output, { recursive: true });
 const before = process.argv.includes('--before');
 const fixture = `import React,{useState} from 'react';import{createRoot}from'react-dom/client';

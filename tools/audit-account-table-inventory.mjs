@@ -2,7 +2,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/account-completeness';
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/account-completeness';
 await mkdir(out,{recursive:true});
 assert.equal((await readFile('backend/supabase/.temp/project-ref','utf8')).trim(),'wxteapvwagvhhtrjrbim');
 const email=process.env.NAVA_TEMPLATE_EMAIL;

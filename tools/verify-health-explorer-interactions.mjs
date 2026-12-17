@@ -10,7 +10,7 @@ import { applyProjectPublicEnv } from './project-env.mjs';
 // chart values, empty states, all categories and recording routes.
 applyProjectPublicEnv(process.cwd());
 const sourceRevision = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8' }).trim();
-const output = `Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/health-report-explorer-interactions/${sourceRevision}`;
+const output = `Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/health-report-explorer-interactions/${sourceRevision}`;
 await mkdir(output, { recursive: true });
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();

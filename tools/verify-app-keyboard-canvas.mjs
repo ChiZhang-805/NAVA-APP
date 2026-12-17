@@ -4,7 +4,7 @@ import {createServer} from './web-server.mjs';
 import {chromium,webkit,expect} from '@playwright/test';
 import {applyProjectPublicEnv} from './project-env.mjs';
 applyProjectPublicEnv();
-const out='Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/App-Checks/app-keyboard-canvas';
+const out='Q:/NAVA-Workspace/App/Build/TestRuns/App-Checks/app-keyboard-canvas';
 await mkdir(out,{recursive:true});
 const server=await createServer({cacheDir:`${out}/cache`,server:{host:'127.0.0.1',port:0},logLevel:'silent'});await server.listen();
 const styles=await Promise.all(['global','product-ui','shared-overlays','app-skins','mobile-viewport'].map(async name=>(await readFile(`apps/web-mobile/src/styles/${name}.css`,'utf8')).replace(/env\(safe-area-inset-top(?:,\s*0px)?\)/g,'59px').replaceAll('../assets/','/src/assets/')));

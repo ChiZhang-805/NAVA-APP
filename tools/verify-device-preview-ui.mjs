@@ -6,7 +6,7 @@ import { applyProjectPublicEnv } from "./project-env.mjs";
 import { IPHONE_PREVIEW_DEVICES } from "../apps/web-mobile/src/constants/iphonePreviewDevices.ts";
 
 const root = process.cwd();
-const outputDir = "Q:\\NAVA-Workspace\\NAVA-App\\Build\\TestRuns\\nava-iphone-preview-v126-20260908";
+const outputDir = "Q:\\NAVA-Workspace\\App\\Build\\TestRuns\\nava-iphone-preview-v126-20260908";
 const port = 5206;
 const demoUserId = "00000000-0000-4000-8000-000000000001";
 

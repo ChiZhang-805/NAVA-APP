@@ -103,8 +103,8 @@ the canonical GitHub build definition:
 3. Verify cross-platform contracts (`npm run platforms:verify`).
 4. Build the GitHub Pages artifact through `npm run build:review`.
 5. Verify production authentication boundaries (`npm run auth:verify:production`).
-6. Write `source.json` into the artifact and upload it with the source SHA in
-   the artifact name.
+6. Write `source.json` into the artifact and publish it from main through the
+   repository’s own Pages environment.
 
 The provenance file records `sourceRepository`, `sourceCommit`, `sourceRef`,
 `workflowRun`, and `generatedAt`. A local archive name, successful compilation,
@@ -113,16 +113,28 @@ verified public endpoint.
 
 ### Public destination
 
-- GitHub Pages: `https://chizhang-805.github.io/nava-app-preview/`, generated
-  into the existing `ChiZhang-805/nava-app-preview` repository.
-- ChatGPT Sites (`*.chatgpt.site`): retired on 2026-12-12 and no longer blocks
-  Web releases.
+The [public site](https://chizhang-805.github.io/nava-app/) is deployed by
+`web-canonical.yml`. The build checks the public auth configuration and writes
+the index SHA-256 into source.json. Only main may deploy. Pull requests build
+without publishing. No external repository, overlay copy or publishing token
+is involved. Share links drop credentials and routing parameters.
 
-The preview repository is a generated one-way mirror, never a source of code.
-The workflow overlays a manual-dispatch Pages artifact without deleting or
-recreating the remote repository. Cross-repository CI publication requires the
-`NAVA_PREVIEW_REPOSITORY_TOKEN` secret. If it is missing, the publish job fails
-with an explicit message while retaining the canonical build artifact.
+Use `git pull --ff-only` on a clean main, then confirm the live version with
+`npm run release:web:verify -- <full-sha>`. For an approved iOS release run
+`gh workflow run ios-testflight.yml --ref main -f mode=upload`. The build
+number defaults to the run number. Both simulator validations must succeed
+and the live site and main must still match the selected revision before
+signing. Review the upload log and Apple processing job separately. Recheck
+with `mode=status` and the same `build_number` if processing is delayed.
+An Apple processing result alone does not prove tester installation.
+
+For a failed Web deployment rerun the failed job for the current main revision.
+For a regression revert the change with a reviewed commit on main. Verify the
+new release and issue a new iOS build number if required. The legacy preview
+repository holds its own Git history for recovery. Never copy generated files
+back to main or forward credentials from legacy links. Keep the old callback
+path until the new route is verified. Database and Edge Function changes
+require separate verification and authorization.
 
 GitHub billing or usage limits can prevent any job from starting. Do not retry in
 a way that incurs unapproved cost, and do not describe an unstarted or blocked

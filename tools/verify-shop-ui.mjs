@@ -6,7 +6,7 @@ import { IPHONE_PREVIEW_DEVICES } from "../apps/web-mobile/src/constants/iphoneP
 import { applyProjectPublicEnv } from "./project-env.mjs";
 
 const root = process.cwd();
-const outputDir = "Q:/NAVA-Workspace/NAVA-App/Build/TestRuns/workspace-runs/points-shop-checkout-v3/app";
+const outputDir = "Q:/NAVA-Workspace/App/Build/TestRuns/workspace-runs/points-shop-checkout-v3/app";
 const port = 5213;
 const demoUserId = "00000000-0000-4000-8000-000000000001";
 const report = [];
