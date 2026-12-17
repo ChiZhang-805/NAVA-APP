@@ -59,7 +59,15 @@ finally:
         subprocess.run(["xcrun", "simctl", "io", device, "screenshot", f"artifacts/ios-auth-keyboard/preflight-app-{device}.png"], check=True, timeout=45)
     except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as error:
         print(f"warning: warmed-app screenshot unavailable: {error}", file=sys.stderr)
-subprocess.run(["xcrun", "simctl", "terminate", device, bundle], check=False, timeout=30)
+try:
+    # A new hosted simulator can be busy migrating while the first launch
+    # completes. A missing process is fine; a hung simulator needs a restart.
+    subprocess.run(["xcrun", "simctl", "terminate", device, bundle], check=False, timeout=60)
+except subprocess.TimeoutExpired:
+    print("Warm-up cleanup timed out. Restarting the test simulator once.", file=sys.stderr)
+    subprocess.run(["xcrun", "simctl", "shutdown", device], check=True, timeout=120)
+    subprocess.run(["xcrun", "simctl", "bootstatus", device, "-b"], check=True, timeout=240)
+    subprocess.run(["xcrun", "simctl", "ui", device, "appearance", "light"], check=True, timeout=45)
 PY
   RESULT="artifacts/ios-auth-keyboard/${ID}.xcresult"
   STATUS=0
