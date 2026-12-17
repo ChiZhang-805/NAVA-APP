@@ -102,6 +102,22 @@ async function loaded(page, kind) {
   await expect.poll(() => figure(page).locator('img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
 }
 
+async function checkCaption(page, locale, time, generated = false) {
+  const caption = figure(page).locator('figcaption');
+  const date = caption.locator('.health-explorer-meal-date');
+  await expect(date).toBeVisible();
+  await expect(date).toHaveText(`2026-11-20 · ${locale === 'zh' ? '午餐' : 'Lunch'} · ${time}`);
+  const origin = caption.locator('.health-explorer-image-origin');
+  if (generated) {
+    await expect(origin).toBeVisible();
+    await expect(origin).toHaveText(locale === 'zh' ? 'AI 餐食示意图' : 'AI meal illustration');
+    const [dateBox, originBox] = await Promise.all([date.boundingBox(), origin.boundingBox()]);
+    assert.ok(dateBox.y + dateBox.height <= originBox.y + 1, 'AI label must not overlap the meal date');
+  } else {
+    await expect(origin).toHaveCount(0);
+  }
+}
+
 async function next(page, expected, direction = 'ArrowRight') {
   await page.locator('.health-explorer-track').press(direction);
   await expect(active(page).locator('.health-explorer-front h3')).toHaveText(expected);
@@ -122,9 +138,9 @@ async function geometry(page) {
     assert.equal(result.objectFit, 'contain');
     assert.ok(result.image.height > 30 && result.image.width > 30);
     assert.ok(result.image.top >= result.visual.top-1 && result.image.bottom <= result.caption.top+1, 'Image must leave caption visible');
-    assert.ok(result.caption.bottom <= result.date.top+1, 'Caption must not overlap date');
-  } else assert.ok(result.empty && result.empty.bottom <= result.date.top+1, 'Small empty-photo state must remain above date');
-  assert.ok(result.date.bottom <= result.card.bottom+1, 'Date must remain within card');
+  } else assert.ok(result.empty && result.empty.bottom <= result.caption.top+1, 'Empty-photo state must remain above caption');
+  assert.ok(result.date.top >= result.caption.top-1 && result.date.bottom <= result.caption.bottom+1, 'Date must fit inside caption');
+  assert.ok(result.caption.bottom <= result.card.bottom+1, 'Entire caption must remain within card');
   assert.ok(result.card.left >= -1 && result.card.right <= await page.evaluate(()=>innerWidth)+1);
   return result;
 }
@@ -146,7 +162,7 @@ try {
       try {
         if (scenario === 'generated') {
           await loaded(page,'generated');
-          await expect(figure(page).locator('figcaption')).toHaveText(locale==='zh'?'AI 餐食示意图':'AI meal illustration');
+          await checkCaption(page,locale,'20:00',true);
           await fourNutrients(page,locale);
           assert.deepEqual(signedBuckets,[{bucket:'diet-renders',key:'fixture-user/ready-job/generated.png'}], 'Ready render signs only the private generated asset, never the original photo');
           transitions.push({state:'ready',measured:await geometry(page)});
@@ -155,13 +171,13 @@ try {
           await expect(active(page).locator('.health-explorer-front h3')).toHaveText('Changed saved meal');
           await loaded(page,'dish');
           await expect(figure(page).locator('img')).toHaveAttribute('src',/diet-photos\/fixture-user\/original\.png/);
-          await expect(figure(page).locator('figcaption')).not.toContainText('AI');
+          await checkCaption(page,locale,'20:00');
           await fourNutrients(page,locale);
           assert.deepEqual(signedBuckets,[{bucket:'diet-renders',key:'fixture-user/ready-job/generated.png'},{bucket:'diet-photos',key:'fixture-user/original.png'}], 'A renamed source must reject the old render and show its original photo');
         } else if (scenario === 'pending') {
           await loaded(page,'dish');
           await expect(figure(page).locator('img')).toHaveAttribute('src',/diet-photos\/fixture-user\/processing\.png/);
-          await expect(figure(page).locator('figcaption')).not.toContainText('AI');
+          await checkCaption(page,locale,'20:00');
           await fourNutrients(page,locale);
           transitions.push({state:'processing-with-photo',measured:await geometry(page)});
           await page.screenshot({path:path.join(out,`webkit-${viewport.width}-${locale}-pending-original.png`)});
@@ -173,13 +189,13 @@ try {
           assert.deepEqual(signedBuckets,[{bucket:'diet-photos',key:'fixture-user/processing.png'}], 'Pending jobs never sign generated assets; no-photo state must not request a fallback food picture');
         } else if (scenario === 'shared') {
           await loaded(page,'meal');
-          await expect(figure(page).locator('figcaption')).toHaveText(locale==='zh'?'这餐的照片':'Photo of this meal');
+          await checkCaption(page,locale,'20:00');
           assert.deepEqual(signatures, {'fixture-user/shared.png':1}, 'Only the active path is signed');
           for (let loop=0; loop<2; loop++) {
             await next(page,'Steamed rice'); await loaded(page,'meal');
             assert.equal(signatures['fixture-user/shared.png'],1,'Shared meal photo must reuse signing promise');
             await next(page,'Vegetable bowl'); await loaded(page,'dish');
-            await expect(figure(page).locator('figcaption')).toHaveText(locale==='zh'?'这道菜的照片':'Photo of this dish');
+            await checkCaption(page,locale,'19:00');
             await next(page,'Tomato and eggs'); await loaded(page,'meal');
           }
           assert.deepEqual(signatures, {'fixture-user/shared.png':1,'fixture-user/single.png':1}, 'Looped card copies must reuse signed paths');
@@ -195,9 +211,9 @@ try {
           await expect(figure(page).locator('img')).toHaveAttribute('src',/slow\.png/);
           assert.deepEqual(signatures, {'fixture-user/slow.png':1,'fixture-user/fast.png':1});
         } else if (scenario.endsWith('failure')) {
-          await loaded(page,'illustration');
-          await expect(figure(page).locator('figcaption')).toHaveText(locale==='zh'?'照片暂时没加载出来':'Photo is unavailable');
-          await expect(figure(page).locator('img')).toHaveAttribute('src',/assets\/health-report\/diet\.webp$/);
+          await expect(figure(page).locator('.health-explorer-photo-empty')).toHaveText(locale==='zh'?'图片暂时没加载出来':'Image is unavailable');
+          await expect(figure(page)).toHaveAttribute('data-photo-kind','empty');
+          await expect(figure(page).locator('img')).toHaveCount(0);
           assert.equal(signatures[`fixture-user/${scenario}.png`],1);
           if (scenario==='sign-failure') assert.deepEqual(imageGets, {}, 'Failed signing must not request private image');
           else assert.equal(imageGets['fixture-user/image-failure.png'],1);
@@ -205,6 +221,7 @@ try {
           await loaded(page,'dish');
           assert.ok(await figure(page).locator('img').evaluate(img=>img.naturalHeight/img.naturalWidth >= 20),'Must exercise a genuine very tall image');
         }
+        await checkCaption(page,locale,scenario === 'pending' ? '19:00' : '20:00');
         const measured = await geometry(page);
         const screenshot = path.join(out, `webkit-${viewport.width}-${locale}-${scenario}.png`);
         await page.screenshot({path:screenshot});
