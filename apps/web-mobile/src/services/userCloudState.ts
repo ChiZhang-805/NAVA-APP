@@ -248,7 +248,10 @@ export async function saveConversationArchive<T extends ArchiveMessage>(userId: 
     confirmed.push(...(result.data ?? []) as T[]);
   }
   if (!confirmed.length) throw new Error("Conversation no longer exists or is not accessible.");
-  confirmed.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id));
+  // An IN query has no ordering guarantee. Restore the submitted order before
+  // persistence sorts the confirmed rows chronologically with a stable tie break.
+  const order = new Map(ids.map((id, index) => [id, index]));
+  confirmed.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
   return persistConversationArchive({ ...archive, messages: confirmed }, store, false);
 }
 

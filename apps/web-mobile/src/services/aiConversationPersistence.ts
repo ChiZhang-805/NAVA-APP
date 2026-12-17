@@ -16,7 +16,8 @@ export type ArchiveStore<T> = {
 export function unionConversationMessages<T extends ArchiveMessage>(existing: T[], incoming: T[]): T[] {
   const byId = new Map(existing.map((message) => [message.id, message]));
   for (const message of incoming) if (!byId.has(message.id)) byId.set(message.id, message);
-  return [...byId.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id));
+  // Stable sort keeps the committed order for ties. Random UUIDs have no turn order.
+  return [...byId.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 }
 
 /** The current chat table is never used as an archive's working buffer. */

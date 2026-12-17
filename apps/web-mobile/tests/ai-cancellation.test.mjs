@@ -74,3 +74,63 @@ test("real transport truncation preserves partial text as an error rather than s
   await assert.rejects(sendAiMessage(input), (error) => error.name === "AiStreamInterruptedError" && error.partialContent === "partial");
   assert.equal(writes.length, 0);
 });
+
+const event = (type, data) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
+
+test("invalid terminal events cannot save a partial or conflicting answer", async () => {
+  const partial = event("delta", { text: "部分内容" });
+  const done = event("done", { reply: "完整内容" });
+  for (const tail of [
+    event("done", {}), event("done", { reply: "" }), event("done", { reply: " " }),
+    event("error", { message: "provider failed" }), done + done, done + partial,
+    "event: done\ndata: {bad json}\n\n" + done, event("delta", null) + done,
+    done + event("error", { message: "late error" }),
+  ]) {
+    writes.length = 0;
+    response = sse(bytes(partial + tail));
+    await assert.rejects(sendAiMessage(input), (e) => e.name === "AiStreamInterruptedError" && e.partialContent === "部分内容");
+    assert.equal(writes.length, 0);
+    assert.equal(response.body.locked, false);
+  }
+});
+
+test("a valid structured reply alone can complete a turn without a legacy text field", async () => {
+  writes.length = 0;
+  const segments = [{ type: "text", text: "抱抱你" }, { type: "sticker", id: "hug" }];
+  response = sse(bytes(event("done", { segments })));
+  const result = await sendAiMessage(input);
+  assert.equal(result.assistantMessage.content, "[nava-reply:v1]" + JSON.stringify(segments));
+  assert.equal(writes.length, 1);
+});
+
+test("byte-split UTF-8 and CRLF framing preserve the final unterminated reply", async () => {
+  writes.length = 0;
+  const text = "你好🐱";
+  const body = (event("delta", { text }) + event("done", { reply: text })).trimEnd().replaceAll("\n", "\r\n");
+  response = sse(new ReadableStream({ start(stream) {
+    for (const b of bytes(body)) stream.enqueue(Uint8Array.of(b));
+    stream.close();
+  } }));
+  const chunks = [];
+  const result = await sendAiMessage({ ...input, onDelta: (chunk) => chunks.push(chunk) });
+  assert.deepEqual(chunks, [text]);
+  assert.equal(result.assistantMessage.content, text);
+  assert.equal(writes.length, 1);
+  assert.equal(response.body.locked, false);
+});
+
+test("oversized SSE data is bounded across reads and cancels the reader before persistence", async () => {
+  writes.length = 0;
+  let cancelled = false;
+  response = sse(new ReadableStream({
+    start(stream) {
+      stream.enqueue(bytes(":" + "汉".repeat(11000)));
+      stream.enqueue(bytes("汉".repeat(11000) + "\n\n" + event("done", { reply: "ignored" })));
+    },
+    cancel() { cancelled = true; },
+  }));
+  await assert.rejects(sendAiMessage(input), /超出可接收范围/);
+  assert.equal(cancelled, true);
+  assert.equal(response.body.locked, false);
+  assert.equal(writes.length, 0);
+});

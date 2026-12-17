@@ -19,10 +19,15 @@ export function parseAiSseBlock(block: string): AiSseEvent | null {
   }
   if (dataLines.length === 0) return null;
   try {
-    return { event, data: JSON.parse(dataLines.join("\n")) as Record<string, unknown> };
+    const data: unknown = JSON.parse(dataLines.join("\n"));
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      return { event, data: data as Record<string, unknown> };
+    }
   } catch {
-    return null;
+    // Return an error in sequence so earlier deltas in this read are retained.
   }
+  if (event !== "delta" && event !== "done" && event !== "error") return null;
+  return { event: "error", data: { message: "AI 回复格式不完整，请重试。" } };
 }
 
 /**

@@ -16,9 +16,12 @@
   as workflow artifacts with 14-day retention and read-only repository access.
 - Wardrobe authoring utilities are documented in
   [the asset tool guide](../tools/mascot-models/meshy/README.md). The current
-  Web, Watch and iOS runtime assets are unchanged. Older feature worktrees
-  remain at their original commits with their local edits intact. Inspect
-  their status before using them and avoid committing on a detached HEAD.
+  Web, Watch and iOS artwork is unchanged. Old feature checkouts are retired.
+  Use the main checkout for continued work. Recovery manifests stay outside Git.
+- The September growth experiment predates the six daily record rewards.
+  Keep the current server ledger and timezone rules. The useful reply-stream
+  protections now live in the active [chat client](../apps/web-mobile/src/services/ai.ts).
+  See [AI checks](AI_KNOWLEDGE_HARNESS.md) for terminal events and archive ordering.
 - Verify live versions at the links above. The sections below are prior handoffs.
 
 ## Multi-iPhone adaptive architecture, local UI design plugin & Apple Liquid Glass / hit-target refinement (2026-12-14)

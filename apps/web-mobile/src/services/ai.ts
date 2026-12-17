@@ -345,6 +345,9 @@ async function requestAiReply(input: {
   return consumeAiStream(reply.data, input);
 }
 
+// Includes SSE framing, deltas and the final structured answer.
+const MAX_AI_STREAM_BYTES = 65_536;
+
 async function consumeAiStream(response: Response, input: {
   signal?: AbortSignal;
   processing: ProcessingSequence;
@@ -372,7 +375,8 @@ async function consumeAiStream(response: Response, input: {
   const reader = response.body.getReader();
   const abort = () => { void reader.cancel().catch(() => undefined); };
   input.signal?.addEventListener("abort", abort, { once: true });
-  const decoder = new TextDecoder();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytesRead = 0;
   let buffer = "";
   let streamed = "";
   let finalReply = "";
@@ -391,6 +395,7 @@ async function consumeAiStream(response: Response, input: {
 
   const acceptEvent = async (parsed: AiSseEvent) => {
     throwIfAborted(input.signal);
+    if (receivedDone) throw new Error("AI 回复结束后收到额外内容，请重试。");
     if (parsed.event === "error") {
       const message = typeof parsed.data.message === "string" ? parsed.data.message : "AI 回复在生成过程中中断，请重试。";
       throw streamed ? new AiStreamInterruptedError(message, streamed) : new Error(message);
@@ -403,9 +408,10 @@ async function consumeAiStream(response: Response, input: {
       input.onDelta?.(streamed, delta);
     }
     if (parsed.event === "done") {
-      receivedDone = true;
-      finalReply = typeof parsed.data.reply === "string" ? parsed.data.reply : streamed;
       segments = validateChatReplySegments(parsed.data.segments);
+      finalReply = (segments ? chatReplySegmentsText(segments) : typeof parsed.data.reply === "string" ? parsed.data.reply : "").trim();
+      if (!finalReply) throw new Error("AI 回复缺少完整内容，请重试。");
+      receivedDone = true;
     }
   };
 
@@ -414,14 +420,13 @@ async function consumeAiStream(response: Response, input: {
       throwIfAborted(input.signal);
       const { value, done } = await reader.read();
       throwIfAborted(input.signal);
+      bytesRead += value?.byteLength ?? 0;
+      if (bytesRead > MAX_AI_STREAM_BYTES) throw new Error("AI 回复超出可接收范围，请重试。");
       buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done });
       const drained = drainAiSseBuffer(buffer, done);
       buffer = drained.rest;
-      for (const parsed of drained.events) {
-        await acceptEvent(parsed);
-        if (receivedDone) break;
-      }
-
+      // Validate the whole received batch, but never wait for proxy EOF after done.
+      for (const parsed of drained.events) await acceptEvent(parsed);
       if (done || receivedDone) break;
     }
   } catch (error) {
@@ -440,10 +445,8 @@ async function consumeAiStream(response: Response, input: {
   if (!receivedDone) throw streamed
     ? new AiStreamInterruptedError("AI 回复流意外结束，已保留收到的内容；可以重试继续生成。", streamed)
     : new Error("AI 回复流意外结束，请重试。");
-  const content = (segments ? chatReplySegmentsText(segments) : finalReply || streamed).trim();
-  if (!content) throw new Error("真实 AI 服务没有返回有效内容，请稍后重试。");
-  if (!streamed) input.onDelta?.(content, content);
-  return segments ? encodeChatReplySegments(segments) : content;
+  if (!streamed) input.onDelta?.(finalReply, finalReply);
+  return segments ? encodeChatReplySegments(segments) : finalReply;
 }
 
 type ProcessingSequence = Promise<void> & { finish: () => void };

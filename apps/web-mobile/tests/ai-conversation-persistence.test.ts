@@ -73,6 +73,20 @@ test("immutable existing IDs cannot be replaced by a stale branch", async () => 
   assert.equal(state.writes(), 0);
 });
 
+test("same-millisecond replies preserve the saved turn order across append and hydration", async () => {
+  const state = fixture();
+  const question = message("z-question", 12);
+  const reply: ChatMessage = { ...message("a-reply", 12), role: "assistant" };
+  const followup = message("b-followup", 12);
+  for (const item of [question, reply, followup]) {
+    await persistConversationArchive({ ...archive, messages: [item] }, state.store, true);
+  }
+  const expected = ["start", question.id, reply.id, followup.id];
+  assert.deepEqual(state.saved().messages.map(item => item.id), expected);
+  const [merged] = mergeConversationSnapshots([state.saved(), { ...archive, messages: [reply, question] }]);
+  assert.deepEqual(merged.messages.map(item => item.id), expected);
+});
+
 test("write queue resumes after an error", async () => {
   const queue = createConversationWriteQueue();
   const first = queue.run(async () => { throw new Error("offline"); });

@@ -2,6 +2,14 @@
 
 ## Provider and cancellation boundaries
 
+- The Web chat reader caps each SSE response at 64 KiB including framing.
+  A complete reply needs nonempty text or valid structured segments in the
+  terminal event. Additional events in the same batch invalidate that answer.
+  The reader releases the connection after the terminal batch without waiting
+  for a proxy to close. Interrupted turns retain partial text for retry.
+- Archived messages with equal timestamps keep their saved order. On initial
+  archival the client uses the submitted IDs to order cloud-confirmed rows.
+
 - The shared provider response adapter distinguishes insufficient balance, exhausted
   quota, rate limits, denied provider access, timeout, malformed output and service
   failures. Provider 401/403 must not become an application sign-in error. Error
