@@ -33,11 +33,22 @@ history before using `status --task-id`. All journals, original task responses
 (which contain expiring signed asset links), downloaded masters and QA evidence
 stay in `Q:/NAVA-Workspace/App/Build`, outside Git. Never print raw task responses.
 
-Current fixed settings: Meshy 7.1, 2K geometry, 8K texture, no remeshing, no PBR,
+Production catalog settings: Meshy 7.1, 2K geometry, 8K texture, no remeshing, no PBR,
 no image enhancement, remove lighting, same four images for geometry and color.
 Expected cost was 40 credits per object when checked on 2026-10-16. Actual task
 `consumed_credits` and before/after balance are authoritative. Future batches
 require their own user-authorized scope and budget; there is no recurring job.
+
+For an approved pilot, `submit --images` accepts two to four ordered views.
+Put the front view first. By default all views guide both geometry and color.
+Use `--texture-front-only` to limit texture guidance to the first view. The
+journal records the view count and texture choice before submission.
+
+`remesh_anything_world_pilot.py` runs a separate paid remesh of an existing
+task. Keep the same `--root`, `--source-task-id` and `--target-polycount`
+across `submit`, `poll` and `download`. Use a dedicated job directory under
+`App/Build`. If submission is ambiguous, check the provider history and
+reconcile the receipt before continuing. Never submit again to recover it.
 
 Combination is local: fit separate accessories to the unchanged cat, use head
 and neck attachment regions, export reusable parts, and compose them at runtime.
@@ -47,6 +58,8 @@ The catalog fitting tools are:
 
 - `dump_worn_geometry.py`: immutable mesh/UV dump for offline segmentation.
 - `segment_worn_accessory.py`: color plus physical-region face selection.
+  With `--expand-components`, review the connected surfaces selected by
+  `--component-hit-ratio` in the JSON report before fitting.
 - `fit_worn_accessory.py`: canonical-cat registration, reduction, hidden return
   edge, runtime texture and optional cloth shapes.
 - `merge_worn_catalog.py`: assemble approved extracted parts and locally refined
@@ -57,10 +70,21 @@ breaks a continuous garment. Keep the full generated GLB as the form reference
 and use locally authored continuous geometry for those cases. A successful API
 response or topology gate alone is not approval for runtime use.
 
+## Local wardrobe tools
+
+From the repository root, use `blender -b --factory-startup --offline-mode
+--python-exit-code 1 --python <script> -- --help` for each Blender entry point.
+Keep generated files outside Git in `App/Build/TestRuns`.
+
+- [Accessory fitting](../accessory-fitting/) builds and fits accessory geometry.
+- [Surface repair](../surface-repair/) prepares and checks the character mesh.
+- [Animation and export](../animation-export/) prepares rigging inputs and GLB exports.
+
 Offline safety tests (fake inputs and transports, no key or network):
 
 ```powershell
 python -B tools/mascot-models/meshy/meshy_jobs.py self-test --root Q:/NAVA-Workspace/App/Build/TestRuns/meshy-client-self-test
+python -B tools/mascot-models/meshy/test_wardrobe_tools.py -v
 ```
 
 Official contracts: [multi-image API](https://docs.meshy.ai/en/api/multi-image-to-3d),

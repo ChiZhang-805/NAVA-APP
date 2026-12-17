@@ -152,8 +152,8 @@ def image_type(data):
 
 
 def prepare_images(paths):
-    if len(paths) != 4:
-        raise JobError('EXACTLY_FOUR_LOCAL_IMAGES_REQUIRED')
+    if not 2 <= len(paths) <= 4:
+        raise JobError('TWO_TO_FOUR_LOCAL_IMAGES_REQUIRED')
     records, image_urls = [], []
     for supplied in paths:
         path = Path(supplied).resolve(strict=True)
@@ -194,11 +194,18 @@ def summary(folder, journal):
             'path': str(folder)}
 
 
-def submit(root, name, paths):
+def submit(root, name, paths, texture_front_only=False):
     records, image_urls = prepare_images(paths)
     folder = task_folder(root, name, create=True)
-    payload = dict(FIXED_PARAMS, image_urls=image_urls, texture_image_urls=image_urls)
-    params_record = dict(FIXED_PARAMS, texture_input='same_four_input_images')
+    texture_urls = image_urls[:1] if texture_front_only else image_urls
+    payload = dict(FIXED_PARAMS, image_urls=image_urls, texture_image_urls=texture_urls)
+    params_record = dict(
+        FIXED_PARAMS,
+        texture_input=('front_input_image_only' if texture_front_only
+                       else 'same_four_input_images' if len(image_urls) == 4
+                       else 'same_%d_input_images' % len(image_urls)),
+        geometry_input_count=len(image_urls),
+    )
     journal = {
         'version': 1, 'name': name, 'created_at': now(), 'updated_at': now(),
         'status': 'PREPARED', 'endpoint': ENDPOINT, 'task_id': None,
@@ -431,9 +438,13 @@ def self_test(root):
         if method == 'POST':
             assert path == ENDPOINT
             assert all(payload[k] == v for k, v in FIXED_PARAMS.items())
-            assert len(payload['image_urls']) == 4
-            assert payload['texture_image_urls'] == payload['image_urls']
-            record = json.loads((fixture / 'success' / 'beret' / 'journal.json').read_text())
+            assert len(payload['image_urls']) in (2, 4)
+            if len(payload['image_urls']) == 2:
+                assert payload['texture_image_urls'] == payload['image_urls'][:1]
+                record = json.loads((fixture / 'two-view' / 'base' / 'journal.json').read_text())
+            else:
+                assert payload['texture_image_urls'] == payload['image_urls']
+                record = json.loads((fixture / 'success' / 'beret' / 'journal.json').read_text())
             assert record['status'] == 'SUBMITTING' and record['post_attempts'] == 1
             return {'result': task_id}
         return raw
@@ -455,6 +466,12 @@ def self_test(root):
         submitted = submit(fixture / 'success', 'beret', images)
         assert submitted['id'] == task_id
         assertions.append('durable_submitting_before_single_post')
+        submitted_two = submit(fixture / 'two-view', 'base', images[:2], True)
+        assert submitted_two['id'] == task_id
+        two_record = load_journal(fixture / 'two-view' / 'base')
+        assert two_record['parameters']['geometry_input_count'] == 2
+        assert two_record['parameters']['texture_input'] == 'front_input_image_only'
+        assertions.append('two_view_geometry_with_front_only_texture')
         before_calls = len(calls)
         try:
             submit(fixture / 'success', 'beret', images)
@@ -540,14 +557,21 @@ def main():
         command.add_argument('--name', choices=NAMES, required=True)
         command.add_argument('--root', required=True, help='One shared batch directory beneath Q:/NAVA-Workspace/App/Build; keep it for both named jobs')
         if action == 'submit':
-            command.add_argument('--images', nargs=4, required=True, metavar=('FRONT', 'LEFT', 'BACK', 'RIGHT'))
+            command.add_argument(
+                '--images', nargs='+', required=True, metavar='IMAGE',
+                help='Two to four ordered local views; use front then one side for a two-view trial',
+            )
+            command.add_argument(
+                '--texture-front-only', action='store_true',
+                help='Use all supplied images for geometry but only the first image for texture guidance',
+            )
         else:
             command.add_argument('--task-id', help='Optional explicit recovery ID; never creates or retries a job')
     test = commands.add_parser('self-test', help='Local fixtures only: no credential read or network request')
     test.add_argument('--root', required=True)
     args = parser.parse_args()
     if args.action == 'submit':
-        result = submit(args.root, args.name, args.images)
+        result = submit(args.root, args.name, args.images, args.texture_front_only)
     elif args.action == 'status':
         result = status(args.root, args.name, args.task_id)
     elif args.action == 'download':

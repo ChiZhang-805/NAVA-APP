@@ -19,6 +19,18 @@ test("main deploys its own Pages artifact and signs only after validation", () =
   assert.doesNotMatch(ios, /release\/testflight-cloud/);
 });
 
+test("diet dashboard reviews retain iPhone evidence without creating branches", () => {
+  const workflow = readFileSync(".github/workflows/ios-diet-dashboard-visual.yml", "utf8");
+  assert.match(workflow, /push:\s+branches: \[main\]/);
+  assert.match(workflow, /permissions:\s+contents: read/);
+  assert.match(workflow, /persist-credentials: false/);
+  assert.doesNotMatch(workflow, /git (push|commit)|refs\/heads\/evidence|contents: write/);
+  assert.match(workflow, /if: always\(\)\s+uses: actions\/upload-artifact@v\d+/);
+  assert.ok(workflow.includes("artifacts/ios-visual/") && workflow.includes("candidate-baseline.png"));
+  assert.match(workflow, /if-no-files-found: error/);
+  assert.match(workflow, /name: Enforce test and visual gates\s+if: always\(\)/);
+});
+
 const sha = "a".repeat(40);
 const html = '<script src="./assets/app.js"></script><link href="./assets/app.css">';
 function site(change = {}, fallback = false) {

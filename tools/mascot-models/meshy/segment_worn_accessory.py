@@ -7,7 +7,6 @@ merging any fitted accessory into the runtime catalog.
 from __future__ import annotations
 
 import argparse
-import colorsys
 import json
 from pathlib import Path
 
@@ -68,7 +67,20 @@ def main() -> None:
     parser.add_argument("--geometry", required=True)
     parser.add_argument("--texture", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument(
+        "--expand-components",
+        action="store_true",
+        help="Retain complete disconnected surface patches touched by the colour mask.",
+    )
+    parser.add_argument(
+        "--component-hit-ratio",
+        type=float,
+        default=0.45,
+        help="Minimum colour-positive face ratio for an expanded component.",
+    )
     args = parser.parse_args()
+    if not 0 <= args.component_hit_ratio <= 1:
+        parser.error("--component-hit-ratio must be between 0 and 1")
     data = np.load(args.geometry)
     vertices = data["vertices_blender"]
     faces = data["triangles"]
@@ -85,15 +97,82 @@ def main() -> None:
     colours = np.mean(samples, axis=0)
     centers = vertices[faces].mean(axis=1)
     config = CONFIG[args.name]
-    mask = colour_mask(config["mode"], colours)
+    colour_selected = colour_mask(config["mode"], colours)
     z_min, z_max = config["z"]
-    mask &= (centers[:, 2] >= z_min) & (centers[:, 2] <= z_max)
+    mask = colour_selected & (centers[:, 2] >= z_min) & (centers[:, 2] <= z_max)
     # Meshy front is negative Y in Blender. These broad half-space gates remove
     # similarly coloured tail/fur fragments while retaining side thickness.
     if config.get("front"):
         mask &= centers[:, 1] < 0.18
     if config.get("back"):
         mask &= centers[:, 1] > -0.18
+
+    selected_components = None
+    component_count = None
+    component_preview = None
+    if args.expand_components:
+        # Meshy exports the apparent surface as hundreds of close fitting patches.
+        # Selecting only colour-positive triangles punches holes into those patches.
+        # Expand a reviewed colour hit to its complete topological component while
+        # keeping the same physical region gate.
+        parent = np.arange(len(vertices), dtype=np.int32)
+        rank = np.zeros(len(vertices), dtype=np.uint8)
+
+        def find(value: int) -> int:
+            while parent[value] != value:
+                parent[value] = parent[parent[value]]
+                value = int(parent[value])
+            return value
+
+        def union(left: int, right: int) -> None:
+            root_left = find(left)
+            root_right = find(right)
+            if root_left == root_right:
+                return
+            if rank[root_left] < rank[root_right]:
+                root_left, root_right = root_right, root_left
+            parent[root_right] = root_left
+            if rank[root_left] == rank[root_right]:
+                rank[root_left] += 1
+
+        for a, b, c in faces:
+            union(int(a), int(b))
+            union(int(a), int(c))
+        face_roots = np.asarray([find(int(face[0])) for face in faces], dtype=np.int32)
+        roots, labels = np.unique(face_roots, return_inverse=True)
+        component_count = int(len(roots))
+        component_sizes = np.bincount(labels)
+        component_hits = np.bincount(labels, weights=mask.astype(np.int32))
+        component_min_z = np.full(component_count, np.inf, dtype=np.float32)
+        component_max_z = np.full(component_count, -np.inf, dtype=np.float32)
+        np.minimum.at(component_min_z, labels, centers[:, 2])
+        np.maximum.at(component_max_z, labels, centers[:, 2])
+        hit_ratio = component_hits / np.maximum(component_sizes, 1)
+        component_keep = (
+            (component_hits >= 4)
+            & (hit_ratio >= args.component_hit_ratio)
+            & (component_max_z >= z_min)
+            & (component_min_z <= z_max)
+        )
+        mask = component_keep[labels] & (centers[:, 2] >= z_min - 0.04) & (centers[:, 2] <= z_max + 0.04)
+        if config.get("front"):
+            mask &= centers[:, 1] < 0.22
+        if config.get("back"):
+            mask &= centers[:, 1] > -0.22
+        selected_components = int(component_keep.sum())
+        ranked = np.flatnonzero(component_keep)
+        ranked = ranked[np.argsort(component_sizes[ranked])[::-1]]
+        component_preview = [
+            {
+                "label": int(label),
+                "faces": int(component_sizes[label]),
+                "colourHits": int(component_hits[label]),
+                "hitRatio": float(hit_ratio[label]),
+                "minZ": float(component_min_z[label]),
+                "maxZ": float(component_max_z[label]),
+            }
+            for label in ranked[:80]
+        ]
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(output, accessory_faces=mask, colors=colours, centers=centers)
@@ -106,6 +185,10 @@ def main() -> None:
         "ratio": float(mask.mean()),
         "bounds": [selected.min(axis=0).tolist(), selected.max(axis=0).tolist()] if len(selected) else None,
         "meanColor": colours[mask].mean(axis=0).tolist() if len(selected) else None,
+        "expandedComponents": bool(args.expand_components),
+        "componentCount": component_count,
+        "selectedComponents": selected_components,
+        "componentPreview": component_preview,
     }
     output.with_suffix(".json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report))

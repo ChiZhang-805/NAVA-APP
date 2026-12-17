@@ -6,8 +6,8 @@ They complement the workspace rules in the parent environment.
 ## Source of truth
 
 - `Q:\NAVA-Workspace\App\nava-app` is the only editable NAVA source repository.
-- `Q:\NAVA-Workspace\App\nava-app-preview` is the historical Web mirror.
-  Keep it for recovery and old links. Never deploy new builds there.
+- The historical Web mirror was removed. Publish from `main` only.
+  Store visual review artifacts on the workflow run, never on new branches.
 - Platform applications are independently engineered under `apps/`: Web in
   `apps/web-mobile`, iOS in `apps/ios`, watchOS in `apps/watchos`, and the generic
   Android boundary in `apps/android`. Share contracts and brand assets;

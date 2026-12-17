@@ -11,8 +11,14 @@
   release decision. Verify both iPhone jobs, signing, upload, and Apple
   processing. See the [runbook](multi-platform-repository.md#public-destination).
   No database changes or account migration are part of this switch.
-- The old Pages mirror is retained for history and legacy links. Do not
-  publish another build there. Keep private recovery evidence outside Git.
+- The old Pages mirror and its local copies were removed. Use main for
+  development and publishing. Diet dashboard visual runs upload evidence
+  as workflow artifacts with 14-day retention and read-only repository access.
+- Wardrobe authoring utilities are documented in
+  [the asset tool guide](../tools/mascot-models/meshy/README.md). The current
+  Web, Watch and iOS runtime assets are unchanged. Older feature worktrees
+  remain at their original commits with their local edits intact. Inspect
+  their status before using them and avoid committing on a detached HEAD.
 - Verify live versions at the links above. The sections below are prior handoffs.
 
 ## Multi-iPhone adaptive architecture, local UI design plugin & Apple Liquid Glass / hit-target refinement (2026-12-14)

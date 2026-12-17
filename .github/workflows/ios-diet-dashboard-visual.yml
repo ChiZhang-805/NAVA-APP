@@ -12,10 +12,8 @@ on:
           - primary
           - full
   push:
-    branches:
-      - "visual/diet-dashboard-*"
+    branches: [main]
     paths:
-      - ".github/workflows/ios-diet-dashboard-visual.yml"
       - "apps/ios/App/App/NativeUI/**"
       - "apps/ios/App/AppUITests/**"
       - "apps/ios/App/App.xcodeproj/**"
@@ -31,7 +29,7 @@ on:
       - "tools/ios-visual-diff.swift"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ios-diet-dashboard-visual-${{ github.ref }}
@@ -155,6 +153,8 @@ jobs:
     steps:
       - name: Check out the exact source revision
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Use Node 22.18
         uses: actions/setup-node@v4
@@ -342,41 +342,11 @@ jobs:
             0.015 \
             0.012
 
-      - name: Preserve review evidence on a run-specific branch
-        if: always() && steps.export.outcome == 'success' && github.event_name != 'pull_request'
-        env:
-          SCENARIO: ${{ matrix.scenario }}
-        run: |
-          ARTIFACT_ROOT="artifacts/ios-visual/${SCENARIO}"
-          CANDIDATE_ROOT="apps/ios/VisualRegression/Candidates/${GITHUB_RUN_ID}/${SCENARIO}"
-          EVIDENCE_BRANCH="evidence/diet-dashboard-${GITHUB_RUN_ID}-${SCENARIO}"
-          mkdir -p "${CANDIDATE_ROOT}"
-          cp "${ARTIFACT_ROOT}/actual.png" "${CANDIDATE_ROOT}/actual.png"
-          if [[ -f "${ARTIFACT_ROOT}/candidate-baseline.png" ]]; then
-            cp "${ARTIFACT_ROOT}/candidate-baseline.png" "${CANDIDATE_ROOT}/candidate-baseline.png"
-          fi
-          if [[ -f "${ARTIFACT_ROOT}/meal-editor.png" ]]; then
-            cp "${ARTIFACT_ROOT}/meal-editor.png" "${CANDIDATE_ROOT}/meal-editor.png"
-          fi
-          if [[ -f "${ARTIFACT_ROOT}/food-card-back.png" ]]; then
-            cp "${ARTIFACT_ROOT}/food-card-back.png" "${CANDIDATE_ROOT}/food-card-back.png"
-          fi
-          find "${ARTIFACT_ROOT}/attachments" -type f \
-            \( -name '*.json' -o -name 'manifest.json' \) \
-            -exec cp {} "${CANDIDATE_ROOT}/" \;
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f "${CANDIDATE_ROOT}"
-          git commit -m "Preserve ${SCENARIO} visual evidence from run ${GITHUB_RUN_ID}"
-          git push origin "HEAD:refs/heads/${EVIDENCE_BRANCH}"
-          printf '%s\n' "${EVIDENCE_BRANCH}" > "${ARTIFACT_ROOT}/evidence-branch.txt"
-
       - name: Upload actual, diff, overlay and measurements
         if: always()
-        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: diet-dashboard-${{ matrix.scenario }}
+          name: diet-dashboard-${{ github.run_attempt }}-${{ matrix.scenario }}
           path: artifacts/ios-visual/${{ matrix.scenario }}/
           if-no-files-found: error
           retention-days: 14
