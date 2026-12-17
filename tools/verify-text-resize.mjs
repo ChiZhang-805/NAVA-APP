@@ -39,7 +39,27 @@ try {
    await page.keyboard.press('Escape');
    await page.locator('.home-widget-grid').evaluate(e=>e.scrollTop=0);
   }
-  const overflow=await page.evaluate(()=>[...document.querySelectorAll('.phone-frame button,.phone-frame input,.phone-frame h1')].filter(e=>e.getClientRects().length&&e.textContent?.trim()&&e.scrollWidth>e.clientWidth+3&&getComputedStyle(e).textOverflow!=='ellipsis').map(e=>({class:e.className,text:e.textContent?.trim().slice(0,60),overflow:e.scrollWidth-e.clientWidth})));
+  const overflow=await page.evaluate(()=>{
+   // The record shortcut expands its hit target using an empty, absolute
+   // pseudo-element. Measure the real label in the unmodified page first.
+   const hint=document.querySelector('.home-record-shortcut-hint');
+   if(hint?.getClientRects().length){
+    const range=document.createRange();
+    range.selectNodeContents(hint);
+    const text=range.getBoundingClientRect(), button=hint.getBoundingClientRect();
+    if(text.left<button.left-1||text.right>button.right+1)throw new Error('Record shortcut label exceeds its button');
+   }
+   const measure=document.createElement('style');
+   measure.textContent='.home-record-shortcut-hint::after { content: none !important; }';
+   document.head.append(measure);
+   try {
+    return [...document.querySelectorAll('.phone-frame button,.phone-frame input,.phone-frame h1')]
+     .filter(e=>e.getClientRects().length&&e.textContent?.trim()&&e.scrollWidth>e.clientWidth+3&&getComputedStyle(e).textOverflow!=='ellipsis')
+     .map(e=>({class:e.className,text:e.textContent?.trim().slice(0,60),overflow:e.scrollWidth-e.clientWidth}));
+   } finally {
+    measure.remove();
+   }
+  });
   await page.screenshot({path:`${out}/${locale}-${width}-${route.replaceAll('&','-')}.png`,animations:'disabled'});results.push({locale,width,route,overflow});await context.close();
  }
  await writeFile(`${out}/report.json`,JSON.stringify({scope:'Synthetic 200% text stress; not iOS Dynamic Type',engine,results},null,2));expect(results.filter(r=>r.overflow.length)).toEqual([]);console.log(JSON.stringify({passed:true,engine,states:results.length}));
